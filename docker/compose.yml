@@ -9,7 +9,16 @@ services:
     build: plain-hive
     ports:
       - "2222:22"
+    volumes:
+      - plain-comb:/srv/comb
   mfa-hive:
     build: mfa-hive
     ports:
       - "2223:22"
+    volumes:
+      - mfa-comb:/srv/comb
+
+# A real volume so Comb Space (disk) has something to measure inside a container.
+volumes:
+  plain-comb:
+  mfa-comb:
