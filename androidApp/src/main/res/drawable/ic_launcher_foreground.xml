@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Waggle icon: a honey cell with a bee doing the waggle dance. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Honey cell (flat-topped hexagon) -->
+    <path
+        android:fillColor="#F5A623"
+        android:strokeColor="#FFD77A"
+        android:strokeWidth="2.5"
+        android:strokeLineJoin="round"
+        android:pathData="M82,54 L68,29.75 L40,29.75 L26,54 L40,78.25 L68,78.25 Z" />
+
+    <!-- Honey shine -->
+    <path
+        android:fillColor="#FFE3A3"
+        android:fillAlpha="0.45"
+        android:pathData="M40,33 L68,33 L74,43.4 Q54,38 34,43.4 Z" />
+
+    <!-- Dance path behind the bee -->
+    <path
+        android:strokeColor="#7A4A0C"
+        android:strokeAlpha="0.55"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="M36,66 Q44,72 54,66 Q64,60 72,66" />
+
+    <!-- Wings -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.9"
+        android:strokeColor="#3B2507"
+        android:strokeWidth="1.2"
+        android:pathData="M50,47 C44,34 36,38 41,46 C43,49 47,49 50,47 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.9"
+        android:strokeColor="#3B2507"
+        android:strokeWidth="1.2"
+        android:pathData="M56,47 C58,33 67,35 64,44 C62,48 58,49 56,47 Z" />
+
+    <!-- Body with stripes -->
+    <group>
+        <clip-path android:pathData="M39,55 A14,9.5 0 1,0 67,55 A14,9.5 0 1,0 39,55 Z" />
+        <path
+            android:fillColor="#FFD54F"
+            android:pathData="M39,45 L67,45 L67,65 L39,65 Z" />
+        <path
+            android:fillColor="#3B2507"
+            android:pathData="M47,45 L51.5,45 L51.5,65 L47,65 Z M55.5,45 L60,45 L60,65 L55.5,65 Z M64,45 L67,45 L67,65 L64,65 Z" />
+    </group>
+    <path
+        android:strokeColor="#3B2507"
+        android:strokeWidth="1.6"
+        android:pathData="M39,55 A14,9.5 0 1,0 67,55 A14,9.5 0 1,0 39,55 Z" />
+
+    <!-- Stinger -->
+    <path
+        android:fillColor="#3B2507"
+        android:pathData="M66.5,53 L72,55 L66.5,57 Z" />
+
+    <!-- Head, eye and antennae -->
+    <path
+        android:fillColor="#3B2507"
+        android:pathData="M33,54.5 A6,6 0 1,0 45,54.5 A6,6 0 1,0 33,54.5 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34.6,53 A2.2,2.2 0 1,0 39,53 A2.2,2.2 0 1,0 34.6,53 Z" />
+    <path
+        android:strokeColor="#3B2507"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:pathData="M36,49.5 Q33,43 29,42.5 M39.5,49 Q39,42.5 36,40" />
+</vector>
