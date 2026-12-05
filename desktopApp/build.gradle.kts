@@ -26,7 +26,7 @@ tasks.test {
 
 compose.desktop {
     application {
-        mainClass = "io.github.camalzadeh.waggle.MainKt"
+        mainClass = "com.jamalzadeh.waggle.MainKt"
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)

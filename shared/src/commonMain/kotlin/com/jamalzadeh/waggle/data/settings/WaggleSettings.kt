@@ -1,0 +1,151 @@
+package com.jamalzadeh.waggle.data.settings
+
+import com.russhwolf.settings.Settings
+import com.jamalzadeh.waggle.data.llm.GeminiClient
+import com.jamalzadeh.waggle.data.llm.OpenAiCompatibleClient
+import com.jamalzadeh.waggle.domain.hive.HiveProfile
+import com.jamalzadeh.waggle.domain.hive.KnownHosts
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
+
+/** Which model provider Guard Bee talks to. */
+enum class AiProvider(val title: String, val defaultModel: String, val defaultGuardModel: String, val keyHint: String) {
+    Groq("Groq", OpenAiCompatibleClient.GROQ_DEFAULT_MODEL, OpenAiCompatibleClient.GROQ_GUARD_MODEL, "Free key at console.groq.com/keys"),
+    Gemini("Google Gemini", GeminiClient.DEFAULT_MODEL, GeminiClient.DEFAULT_GUARD_MODEL, "Free key at aistudio.google.com/apikey"),
+    OpenAiCompatible("OpenAI-compatible", "gpt-4o-mini", "gpt-4o-mini", "OpenAI, OpenRouter or a local Ollama server"),
+}
+
+data class AiSettings(
+    val provider: AiProvider = AiProvider.Groq,
+    val apiKey: String = "",
+    val model: String = provider.defaultModel,
+    val guardModel: String = provider.defaultGuardModel,
+    val baseUrl: String = OpenAiCompatibleClient.GROQ_BASE_URL,
+) {
+    val isConfigured: Boolean get() = apiKey.isNotBlank() || provider == AiProvider.OpenAiCompatible && baseUrl.isNotBlank()
+}
+
+data class TelegramSettings(val botToken: String = "", val chatId: String = "", val enabled: Boolean = false) {
+    val isConfigured: Boolean get() = botToken.isNotBlank() && chatId.isNotBlank()
+}
+
+/**
+ * Everything Waggle remembers between launches, backed by the platform's preferences store.
+ * SSH passwords and private keys are never written here.
+ */
+class WaggleSettings(private val settings: Settings = Settings()) {
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    private val _ai = MutableStateFlow(loadAi())
+    val ai: StateFlow<AiSettings> = _ai.asStateFlow()
+
+    private val _telegram = MutableStateFlow(loadTelegram())
+    val telegram: StateFlow<TelegramSettings> = _telegram.asStateFlow()
+
+    private val _hives = MutableStateFlow(loadHives())
+    val hives: StateFlow<List<HiveProfile>> = _hives.asStateFlow()
+
+    private val _propolisSecret = MutableStateFlow(settings.getStringOrNull(KEY_PROPOLIS))
+    /** Base32 TOTP secret, or `null` before Propolis is set up. */
+    val propolisSecret: StateFlow<String?> = _propolisSecret.asStateFlow()
+
+    fun updateAi(value: AiSettings) {
+        settings.putString(KEY_PROVIDER, value.provider.name)
+        settings.putString(KEY_API_KEY + value.provider.name, value.apiKey)
+        settings.putString(KEY_MODEL + value.provider.name, value.model)
+        settings.putString(KEY_GUARD_MODEL + value.provider.name, value.guardModel)
+        settings.putString(KEY_BASE_URL, value.baseUrl)
+        _ai.value = value
+    }
+
+    /** Switches provider and restores what was saved for it before. */
+    fun selectProvider(provider: AiProvider) {
+        settings.putString(KEY_PROVIDER, provider.name)
+        _ai.value = loadAi()
+    }
+
+    fun updateTelegram(value: TelegramSettings) {
+        settings.putString(KEY_TG_TOKEN, value.botToken)
+        settings.putString(KEY_TG_CHAT, value.chatId)
+        settings.putBoolean(KEY_TG_ENABLED, value.enabled)
+        _telegram.value = value
+    }
+
+    fun saveHive(profile: HiveProfile) {
+        val updated = _hives.value.filterNot { it.id == profile.id } + profile
+        persistHives(updated)
+    }
+
+    fun removeHive(id: String) = persistHives(_hives.value.filterNot { it.id == id })
+
+    fun setPropolisSecret(base32: String?) {
+        if (base32 == null) settings.remove(KEY_PROPOLIS) else settings.putString(KEY_PROPOLIS, base32)
+        _propolisSecret.value = base32
+    }
+
+    val knownHosts: KnownHosts = object : KnownHosts {
+        override fun fingerprintFor(hostKey: String): String? = loadKnownHosts()[hostKey]
+        override fun remember(hostKey: String, fingerprint: String) {
+            val map = loadKnownHosts() + (hostKey to fingerprint)
+            settings.putString(KEY_KNOWN_HOSTS, json.encodeToString(knownHostsSerializer, map))
+        }
+    }
+
+    fun forgetHostKey(hostKey: String) {
+        val map = loadKnownHosts() - hostKey
+        settings.putString(KEY_KNOWN_HOSTS, json.encodeToString(knownHostsSerializer, map))
+    }
+
+    private fun loadAi(): AiSettings {
+        val provider = settings.getStringOrNull(KEY_PROVIDER)
+            ?.let { name -> AiProvider.entries.firstOrNull { it.name == name } } ?: AiProvider.Groq
+        return AiSettings(
+            provider = provider,
+            apiKey = settings.getString(KEY_API_KEY + provider.name, ""),
+            model = settings.getString(KEY_MODEL + provider.name, provider.defaultModel),
+            guardModel = settings.getString(KEY_GUARD_MODEL + provider.name, provider.defaultGuardModel),
+            baseUrl = settings.getString(KEY_BASE_URL, OpenAiCompatibleClient.GROQ_BASE_URL),
+        )
+    }
+
+    private fun loadTelegram() = TelegramSettings(
+        botToken = settings.getString(KEY_TG_TOKEN, ""),
+        chatId = settings.getString(KEY_TG_CHAT, ""),
+        enabled = settings.getBoolean(KEY_TG_ENABLED, false),
+    )
+
+    private fun loadHives(): List<HiveProfile> = settings.getStringOrNull(KEY_HIVES)
+        ?.let { runCatching { json.decodeFromString(hivesSerializer, it) }.getOrNull() }
+        .orEmpty()
+
+    private fun persistHives(list: List<HiveProfile>) {
+        settings.putString(KEY_HIVES, json.encodeToString(hivesSerializer, list))
+        _hives.value = list
+    }
+
+    private fun loadKnownHosts(): Map<String, String> = settings.getStringOrNull(KEY_KNOWN_HOSTS)
+        ?.let { runCatching { json.decodeFromString(knownHostsSerializer, it) }.getOrNull() }
+        .orEmpty()
+
+    private companion object {
+        const val KEY_PROVIDER = "ai.provider"
+        const val KEY_API_KEY = "ai.key."
+        const val KEY_MODEL = "ai.model."
+        const val KEY_GUARD_MODEL = "ai.guardModel."
+        const val KEY_BASE_URL = "ai.baseUrl"
+        const val KEY_TG_TOKEN = "telegram.token"
+        const val KEY_TG_CHAT = "telegram.chat"
+        const val KEY_TG_ENABLED = "telegram.enabled"
+        const val KEY_HIVES = "hives"
+        const val KEY_KNOWN_HOSTS = "knownHosts"
+        const val KEY_PROPOLIS = "propolis.secret"
+        val hivesSerializer = ListSerializer(HiveProfile.serializer())
+        val knownHostsSerializer = MapSerializer(String.serializer(), String.serializer())
+    }
+}

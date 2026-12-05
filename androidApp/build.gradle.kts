@@ -15,11 +15,11 @@ dependencies {
 }
 
 android {
-    namespace = "io.github.camalzadeh.waggle"
+    namespace = "com.jamalzadeh.waggle"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "io.github.camalzadeh.waggle"
+        applicationId = "com.jamalzadeh.waggle"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1

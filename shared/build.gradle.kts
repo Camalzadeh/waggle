@@ -12,7 +12,7 @@ kotlin {
     jvm()
 
     android {
-        namespace = "io.github.camalzadeh.waggle.shared"
+        namespace = "com.jamalzadeh.waggle.shared"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
 
