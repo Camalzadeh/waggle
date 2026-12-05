@@ -16,6 +16,8 @@ dependencies {
 
     testImplementation(kotlin("test"))
     testImplementation(libs.androidx.lifecycle.runtimeCompose)
+    testImplementation(libs.multiplatform.settings)
+    testImplementation(libs.multiplatform.settings.test)
 }
 
 // README screenshots: ./gradlew :desktopApp:test -Pshots=<folder>
