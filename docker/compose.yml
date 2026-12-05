@@ -1,0 +1,15 @@
+# Two test hives for trying Waggle against real SSH:
+#   docker compose -f docker/compose.yml up -d --build
+# plain-hive: localhost:2222, password login (beekeeper / waggle)
+# mfa-hive:   localhost:2223, password + Google Authenticator code
+#             (add the test secret JBSWY3DPEHPK3PXP to your authenticator app)
+# From the Android emulator, use host 10.0.2.2 instead of localhost.
+services:
+  plain-hive:
+    build: plain-hive
+    ports:
+      - "2222:22"
+  mfa-hive:
+    build: mfa-hive
+    ports:
+      - "2223:22"
