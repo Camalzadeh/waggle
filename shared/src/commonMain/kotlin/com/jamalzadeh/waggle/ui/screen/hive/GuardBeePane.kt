@@ -38,6 +38,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.animation.Crossfade
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -89,11 +92,7 @@ fun GuardBeePane(
     }
     Column(modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         GuardHeader(chat, onReset)
-        ForagerFlight(
-            active = chat.activeForager != null,
-            label = chat.activeForager?.let { "$it is out foraging…" } ?: if (chat.running) "Guard Bee is thinking…" else null,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-        )
+        HiveEntrance(chat)
         EntranceLog(stats, chat)
         LazyColumn(
             state = listState,
@@ -130,10 +129,39 @@ fun GuardBeePane(
     }
 }
 
+/**
+ * The strip in front of the hive: foragers fly out while Guard Bee works, and each blocked
+ * robber bee plays its short scene here.
+ */
+@Composable
+private fun HiveEntrance(chat: SessionState) {
+    var robberVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(chat.robbersBlocked) {
+        if (chat.robbersBlocked > 0) {
+            robberVisible = true
+            delay(2_400)
+            robberVisible = false
+        }
+    }
+    Box(Modifier.fillMaxWidth().height(76.dp).clipToBounds()) {
+        Crossfade(robberVisible, label = "entrance") { robber ->
+            if (robber) {
+                RobberBlocked(trigger = chat.robbersBlocked, modifier = Modifier.fillMaxSize())
+            } else {
+                ForagerFlight(
+                    active = chat.activeForager != null,
+                    label = chat.activeForager?.let { "$it is out foraging…" } ?: if (chat.running) "Guard Bee is thinking…" else null,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun GuardHeader(chat: SessionState, onReset: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        RobberBlocked(trigger = chat.robbersBlocked, modifier = Modifier.size(width = 120.dp, height = 64.dp))
+        Bee(BeeRole.Guard, size = 40.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
