@@ -23,6 +23,7 @@ dependencies {
 tasks.test {
     systemProperty("waggle.shots", findProperty("shots")?.toString().orEmpty())
     systemProperty("waggle.hives", findProperty("hives")?.toString().orEmpty())
+    systemProperty("waggle.icons", findProperty("icons")?.toString().orEmpty())
     testLogging { showStandardStreams = true }
     outputs.upToDateWhen { false }
 }
@@ -38,6 +39,23 @@ compose.desktop {
             description = "Bee-themed server monitoring with a guarded AI agent"
             vendor = "Humbat Jamalov"
             modules("java.naming", "jdk.crypto.ec", "java.sql")
+
+            windows {
+                iconFile.set(project.file("icons/waggle.ico"))
+                menuGroup = "Waggle"
+                shortcut = true
+                dirChooser = true
+                // Keeps upgrades in place instead of installing side by side.
+                upgradeUuid = "6f1d5c2e-8a43-4f0b-9c7e-3b2a1d9e7c41"
+            }
+            macOS {
+                iconFile.set(project.file("icons/waggle.icns"))
+                bundleID = "com.jamalzadeh.waggle"
+            }
+            linux {
+                iconFile.set(project.file("icons/waggle.png"))
+                shortcut = true
+            }
         }
     }
 }
