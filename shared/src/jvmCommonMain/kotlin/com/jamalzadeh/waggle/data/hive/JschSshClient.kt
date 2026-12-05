@@ -50,7 +50,7 @@ class JschSshClient : SshClient {
     private fun verifyHostKey(jsch: JSch, session: Session, config: SshConfig, knownHosts: KnownHosts) {
         val hostKey = session.hostKey
         val fingerprint = hostKey.getFingerPrint(jsch)
-        val id = "[${config.host}]:${config.port}"
+        val id = KnownHosts.idFor(config.host, config.port)
         val known = knownHosts.fingerprintFor(id)
         when {
             known == null -> knownHosts.remember(id, fingerprint)

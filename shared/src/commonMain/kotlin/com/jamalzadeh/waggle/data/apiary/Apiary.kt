@@ -9,6 +9,7 @@ import com.jamalzadeh.waggle.domain.hive.AuthMethod
 import com.jamalzadeh.waggle.domain.hive.Hive
 import com.jamalzadeh.waggle.domain.hive.HiveProfile
 import com.jamalzadeh.waggle.domain.hive.SshClient
+import com.jamalzadeh.waggle.domain.hive.KnownHosts
 import com.jamalzadeh.waggle.domain.hive.SshConfig
 import com.jamalzadeh.waggle.domain.hive.SshPromptResponder
 import com.jamalzadeh.waggle.domain.monitor.HealthAssessment
@@ -107,9 +108,12 @@ class Apiary(
 
     fun addHive(profile: HiveProfile) = settings.saveHive(profile)
 
+    /** Removes a hive and forgets its host key, so a rebuilt server can be added again. */
     fun removeHive(id: String) {
+        val profile = state(id)?.profile
         disconnect(id)
         settings.removeHive(id)
+        profile?.let { settings.forgetHostKey(KnownHosts.idFor(it.host, it.port)) }
     }
 
     suspend fun connect(id: String, secret: String, passphrase: String? = null) {

@@ -34,6 +34,11 @@ fun interface SshPromptResponder {
 interface KnownHosts {
     fun fingerprintFor(hostKey: String): String?
     fun remember(hostKey: String, fingerprint: String)
+
+    companion object {
+        /** The key a host is remembered under, in OpenSSH's `[host]:port` form. */
+        fun idFor(host: String, port: Int): String = "[$host]:$port"
+    }
 }
 
 class HostKeyMismatchException(host: String, expected: String, actual: String) :
