@@ -35,7 +35,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "Waggle"
-            packageVersion = "1.0.0"
+            packageVersion = providers.gradleProperty("waggle.version").get()
             description = "Bee-themed server monitoring with a guarded AI agent"
             vendor = "Humbat Jamalov"
             modules("java.naming", "jdk.crypto.ec", "java.sql")

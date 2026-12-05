@@ -14,6 +14,8 @@ dependencies {
     implementation(libs.koin.android)
 }
 
+val waggleVersion = providers.gradleProperty("waggle.version").get()
+
 android {
     namespace = "com.jamalzadeh.waggle"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -22,8 +24,8 @@ android {
         applicationId = "com.jamalzadeh.waggle"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0.0"
+        versionName = waggleVersion
+        versionCode = waggleVersion.split(".").map { it.toInt() }.let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
     }
     packaging {
         resources {
