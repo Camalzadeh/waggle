@@ -26,6 +26,7 @@ tasks.test {
     systemProperty("waggle.shots", findProperty("shots")?.toString().orEmpty())
     systemProperty("waggle.hives", findProperty("hives")?.toString().orEmpty())
     systemProperty("waggle.icons", findProperty("icons")?.toString().orEmpty())
+    systemProperty("waggle.frames", findProperty("frames")?.toString().orEmpty())
     testLogging { showStandardStreams = true }
     outputs.upToDateWhen { false }
 }
