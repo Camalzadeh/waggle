@@ -1,5 +1,7 @@
 name: Release
 
+# Push a tag like v1.0.0 to build every platform and publish a GitHub release.
+# Manual runs build the same files (version from gradle.properties) without publishing.
 on:
   push:
     tags: ["v*"]
@@ -13,17 +15,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Version
+        run: |
+          VERSION=$(grep -E '^waggle.version=' gradle.properties | cut -d= -f2)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION="${GITHUB_REF_NAME#v}"; fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :androidApp:assembleRelease
-      - run: cp androidApp/build/outputs/apk/release/androidApp-release.apk Waggle.apk
+      - run: ./gradlew :androidApp:assembleRelease -Pwaggle.version=$VERSION
+      - run: cp androidApp/build/outputs/apk/release/androidApp-release.apk "Waggle-$VERSION-android.apk"
       - uses: actions/upload-artifact@v7
         with:
           name: android
-          path: Waggle.apk
+          path: Waggle-*-android.apk
 
   desktop:
     strategy:
@@ -33,30 +40,46 @@ jobs:
           - os: windows-latest
             task: packageMsi
             format: msi
+            platform: windows
           - os: macos-latest
             task: packageDmg
             format: dmg
+            platform: macos
           - os: ubuntu-latest
             task: packageDeb
             format: deb
+            platform: linux
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
+      - name: Version
+        run: |
+          VERSION=$(grep -E '^waggle.version=' gradle.properties | cut -d= -f2 | tr -d '\r')
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION="${GITHUB_REF_NAME#v}"; fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :desktopApp:${{ matrix.task }}
+      - run: ./gradlew :desktopApp:${{ matrix.task }} -Pwaggle.version=$VERSION
+      - name: Name the installer
+        run: |
+          mkdir -p out
+          cp desktopApp/build/compose/binaries/main/${{ matrix.format }}/*.${{ matrix.format }} "out/Waggle-$VERSION-${{ matrix.platform }}.${{ matrix.format }}"
       - uses: actions/upload-artifact@v7
         with:
-          name: desktop-${{ matrix.format }}
-          path: desktopApp/build/compose/binaries/main/${{ matrix.format }}/*
+          name: desktop-${{ matrix.platform }}
+          path: out/*
 
   publish:
     needs: [android, desktop]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           path: dist
@@ -65,5 +88,7 @@ jobs:
       - uses: softprops/action-gh-release@v3
         if: startsWith(github.ref, 'refs/tags/')
         with:
+          name: Waggle ${{ github.ref_name }}
+          body_path: .github/release-notes.md
           files: dist/*
           generate_release_notes: true
