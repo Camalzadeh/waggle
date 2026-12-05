@@ -22,7 +22,7 @@ object ForagerScript {
         "echo '@@stat2'; head -n 1 /proc/stat 2>/dev/null",
         "echo '@@meminfo'; grep -E '^(MemTotal|MemAvailable|SwapTotal|SwapFree):' /proc/meminfo 2>/dev/null",
         "echo '@@df'; df -P -k -x tmpfs -x devtmpfs -x squashfs -x overlay 2>/dev/null",
-        "echo '@@ps'; ps -eo pid=,user=,pcpu=,pmem=,comm= --sort=-pcpu 2>/dev/null | head -n 8",
+        "echo '@@ps'; ps -eo pid=,user=,pcpu=,pmem=,comm= --sort=-pcpu 2>/dev/null | head -n 10",
         "echo '@@failed'; systemctl list-units --state=failed --no-legend --plain 2>/dev/null",
         "echo '@@docker'; docker ps -a --format '{{.Names}}\t{{.Status}}\t{{.Image}}' 2>/dev/null",
         "echo '@@end'",

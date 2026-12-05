@@ -101,9 +101,11 @@ object SnapshotParser {
                 availableKb = parts[3].toLongOrNull() ?: 0L,
             )
         }
-        .filterNot { it.mountPoint.startsWith("/boot") || it.mountPoint.startsWith("/snap") }
+        // /boot and /snap are expected to be full; files under /etc are container bind mounts.
+        .filterNot { it.mountPoint.startsWith("/boot") || it.mountPoint.startsWith("/snap") || it.mountPoint.startsWith("/etc/") }
         .distinctBy { it.filesystem to it.mountPoint }
 
+    /** Parses `ps` output, leaving out the `ps` and `head` that the forager script itself started. */
     fun parseProcesses(lines: List<String>): List<ProcessInfo> = lines.mapNotNull { line ->
         val parts = line.trim().split(WHITESPACE, limit = 5)
         if (parts.size < 5) return@mapNotNull null
@@ -114,7 +116,7 @@ object SnapshotParser {
             memoryPercent = parts[3].toDoubleOrNull() ?: 0.0,
             command = parts[4],
         )
-    }
+    }.filterNot { it.command == "ps" || it.command == "head" }.take(8)
 
     fun parseFailedUnits(lines: List<String>): List<String> = lines
         .map { it.trim().removePrefix("●").trim() }
