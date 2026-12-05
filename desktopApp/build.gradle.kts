@@ -19,8 +19,11 @@ dependencies {
 }
 
 // README screenshots: ./gradlew :desktopApp:test -Pshots=<folder>
+// Docker test hives:   ./gradlew :desktopApp:test -Phives=true
 tasks.test {
     systemProperty("waggle.shots", findProperty("shots")?.toString().orEmpty())
+    systemProperty("waggle.hives", findProperty("hives")?.toString().orEmpty())
+    testLogging { showStandardStreams = true }
     outputs.upToDateWhen { false }
 }
 
