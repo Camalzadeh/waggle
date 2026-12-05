@@ -13,6 +13,15 @@ dependencies {
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.compose.uiToolingPreview)
     implementation(libs.koin.core)
+
+    testImplementation(kotlin("test"))
+    testImplementation(libs.androidx.lifecycle.runtimeCompose)
+}
+
+// README screenshots: ./gradlew :desktopApp:test -Pshots=<folder>
+tasks.test {
+    systemProperty("waggle.shots", findProperty("shots")?.toString().orEmpty())
+    outputs.upToDateWhen { false }
 }
 
 compose.desktop {

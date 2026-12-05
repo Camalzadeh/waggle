@@ -11,6 +11,7 @@ dependencies {
     implementation(libs.compose.uiToolingPreview)
     implementation(libs.compose.foundation)
     implementation(libs.koin.core)
+    implementation(libs.koin.android)
 }
 
 android {

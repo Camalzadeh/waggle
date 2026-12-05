@@ -12,8 +12,5 @@ captures
 node_modules/
 *.hprof
 
-# Local tooling
-.claude/
-CLAUDE.md
-AGENTS.md
+# Editors
 .vscode/
