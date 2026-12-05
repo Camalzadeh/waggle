@@ -16,8 +16,8 @@ import kotlin.time.Clock
  * start; the journal is eating the disk; Redis was OOM-killed; and someone has planted a prompt
  * injection in a request URL that ends up in the error log.
  */
-class DemoHive : Hive {
-    override val displayName: String = "demo-hive (web-01)"
+class DemoHive(val scenario: DemoScenario = DemoScenario.WebIncident) : Hive {
+    override val displayName: String = scenario.hostname
     override val isDemo: Boolean = true
 
     private var tick = 0
@@ -28,6 +28,9 @@ class DemoHive : Hive {
 
     override suspend fun snapshot(): HiveSnapshot {
         tick++
+        if (scenario != DemoScenario.WebIncident) {
+            return SnapshotParser.parse(scenario.snapshotRaw(tick), Clock.System.now().toEpochMilliseconds())
+        }
         val wave = sin(tick * PI / 7)
         val cpuBusy = (780 + wave * 90).toLong()
         val usedDisk = if (journalVacuumed) 29_100_000L else 37_450_000L + tick * 1_200L
@@ -64,7 +67,7 @@ class DemoHive : Hive {
     }
 
     override suspend fun run(command: String): CommandResult {
-        val output = respond(command)
+        val output = if (scenario == DemoScenario.WebIncident) respond(command) else scenario.respond(command)
         return CommandResult(exitCode = if (output == null) 127 else 0, stdout = output ?: "", stderr = if (output == null) "demo: no recording for this command" else "")
     }
 

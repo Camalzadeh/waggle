@@ -36,6 +36,7 @@ kotlin {
             dependsOn(commonMain.get())
             dependencies {
                 implementation(libs.jsch)
+                implementation(libs.ktor.client.okhttp)
             }
         }
         androidMain.get().dependsOn(jvmCommonMain)
@@ -72,11 +73,7 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
-            implementation(libs.ktor.client.okhttp)
             implementation(libs.bouncycastle.prov)
-        }
-        jvmMain.dependencies {
-            implementation(libs.ktor.client.okhttp)
         }
     }
 }

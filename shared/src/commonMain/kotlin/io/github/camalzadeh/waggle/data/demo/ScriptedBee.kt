@@ -18,7 +18,7 @@ import kotlinx.serialization.json.putJsonObject
  * It drives the real agent loop, tools, Guard Bee and Propolis queue against [DemoHive], so
  * everything except the language model itself is the production code path.
  */
-class ScriptedBee : LlmClient {
+class ScriptedBee(private val scenario: DemoScenario = DemoScenario.WebIncident) : LlmClient {
     override val modelName: String = "scripted demo bee"
 
     override suspend fun generate(request: LlmRequest): LlmResponse {
@@ -27,6 +27,10 @@ class ScriptedBee : LlmClient {
         val step = request.turns.drop(lastUser + 1).count { it is Turn.Model }
         val isFirstQuestion = request.turns.count { it is Turn.User } == 1
         if (!isFirstQuestion) return answer(FOLLOW_UP)
+        if (scenario != DemoScenario.WebIncident) {
+            val script = if (scenario == DemoScenario.HealthyDatabase) CALM_SCRIPT else BUSY_SCRIPT
+            return if (step < script.size) call(script[step]) else answer(if (scenario == DemoScenario.HealthyDatabase) CALM_ANSWER else BUSY_ANSWER)
+        }
         return when (step) {
             in SCRIPT.indices -> call(SCRIPT[step])
             SCRIPT.size -> call(*PROPOSALS)
@@ -94,6 +98,44 @@ class ScriptedBee : LlmClient {
             2. Shrink the journal to 500 MB (proposed).
             3. Start Redis again (proposed), then consider a `maxmemory` limit so it is not OOM-killed again.
             4. Afterwards run `sudo apt-mark hold apache2` or remove it if you never use it.
+        """.trimIndent()
+
+        val CALM_SCRIPT = listOf(
+            ToolCall("failed_services", emptyMap()),
+            ToolCall("memory", emptyMap()),
+            ToolCall("disk_usage", emptyMap()),
+            ToolCall("recent_errors", emptyMap()),
+        )
+
+        val CALM_ANSWER = """
+            **Diagnosis** - db-01 is a calm hive. Nothing needs your attention.
+
+            **Evidence**
+            - No failed systemd units and no error-level journal entries
+            - Memory: 8.7 GB of 15.3 GB still available; swap unused
+            - Disk `/` is 32% full
+
+            **Fix**
+            1. Nothing to fix. PostgreSQL is using its cache well; keep watching Honey Stores after big imports.
+        """.trimIndent()
+
+        val BUSY_SCRIPT = listOf(
+            ToolCall("top_processes", emptyMap()),
+            ToolCall("memory", emptyMap()),
+            ToolCall("disk_usage", emptyMap()),
+            ToolCall("largest_directories", mapOf("path" to "/home")),
+        )
+
+        val BUSY_ANSWER = """
+            **Diagnosis** - ci-runner is busy, not sick: a Gradle build is using most of the CPU, which is expected for a CI machine.
+
+            **Evidence**
+            - `java` (Gradle) at 312% CPU and `kotlin-daemon` at 96% across 8 cores
+            - Load 6.4 on 8 cores: high but not queueing
+            - Disk `/` is 78% full; `/home/runner/.gradle` holds 61 GB of caches
+
+            **Fix**
+            1. Nothing urgent. Before the disk passes 85%, prune old Gradle caches (`~/.gradle/caches`) in a maintenance window.
         """.trimIndent()
 
         val FOLLOW_UP = "In demo mode Guard Bee replays one recorded investigation. Add a Gemini API key in " +
