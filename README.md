@@ -283,16 +283,16 @@ flowchart LR
     desktopApp["desktopApp"] --> shared
 ```
 
-| Module / source set | Kotlin lines | What lives there |
+| Module / source set | Kotlin lines (no blanks, comments or imports) | What lives there |
 |---|---:|---|
-| `shared/commonMain` | **5,401** | Everything: UI, navigation, view models, agent, guard, fold planner, TOTP, parsers, AI clients |
+| `shared/commonMain` | **5,424** | Everything: UI, navigation, view models, agent, guard, fold planner, TOTP, parsers, AI clients |
 | `shared/jvmCommonMain` | 117 | JSch SSH client, OkHttp engine and secure random, shared by Android and Desktop |
 | `androidApp` | 18 | `Application` + `Activity` |
 | `desktopApp` | 15 | `main()` + window |
 
 **97% of the app's Kotlin lives in `commonMain`.** No feature is implemented twice. The only per-platform code is the entry points; Android and Desktop share the JVM pieces through a custom `jvmCommonMain` source set.
 
-Inside `commonMain`, the code follows the official KMP template layout: `domain` holds pure Kotlin with no UI or network, `data` implements it, and `ui` follows MVVM with Koin. The domain layer is covered by 52 tests in `commonTest`.
+Inside `commonMain`, the code follows the official KMP template layout: `domain` holds pure Kotlin with no UI or network, `data` implements it, and `ui` follows MVVM with Koin. The domain layer is covered by 53 tests in `commonTest`.
 
 **Why not an agent framework?** The fold planner needs full control over exactly what is in the model's context on every call. The agent loop ([`GuardBeeAgent.kt`](shared/src/commonMain/kotlin/com/jamalzadeh/waggle/domain/agent/GuardBeeAgent.kt)) is a small, readable loop over a provider-neutral `LlmClient`. Gemini function calling and OpenAI-style tool calls plug in behind the same interface.
 
