@@ -1,5 +1,8 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+
 package com.jamalzadeh.waggle.ui.onboarding
 
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -110,6 +113,8 @@ fun BeeTour(steps: List<TourStep>, onDone: () -> Unit, modifier: Modifier = Modi
     val step = steps[index]
     val last = index == steps.lastIndex
     val next: () -> Unit = { if (last) onFinish() else index++ }
+    // The system back button skips the tour instead of leaving the app.
+    BackHandler { onDone() }
 
     BoxWithConstraints(
         modifier.fillMaxSize()
