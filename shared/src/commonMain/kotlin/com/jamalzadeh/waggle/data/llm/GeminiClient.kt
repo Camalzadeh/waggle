@@ -13,10 +13,8 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
-import io.ktor.http.isSuccess
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -45,20 +43,22 @@ class GeminiClient(
 ) : LlmClient {
 
     override suspend fun generate(request: LlmRequest): LlmResponse {
-        val response = try {
-            http.post("$BASE_URL/models/$modelName:generateContent") {
-                header("x-goog-api-key", apiKey)
-                contentType(ContentType.Application.Json)
-                setBody(requestBody(request).toString())
+        val payload = requestBody(request).toString()
+        val reply = RateLimit.send {
+            try {
+                http.post("$BASE_URL/models/$modelName:generateContent") {
+                    header("x-goog-api-key", apiKey)
+                    contentType(ContentType.Application.Json)
+                    setBody(payload)
+                }
+            } catch (e: Exception) {
+                throw LlmException("Could not reach Gemini: ${e.message}", e)
             }
-        } catch (e: Exception) {
-            throw LlmException("Could not reach Gemini: ${e.message}", e)
         }
-        val body = response.bodyAsText()
-        if (!response.status.isSuccess()) {
-            throw LlmException(errorMessage(response.status.value, body))
+        if (reply.status !in 200..299) {
+            throw LlmException(errorMessage(reply.status, reply.body))
         }
-        return parseResponse(json.parseToJsonElement(body).jsonObject)
+        return parseResponse(json.parseToJsonElement(reply.body).jsonObject)
     }
 
     internal fun requestBody(request: LlmRequest): JsonObject = buildJsonObject {
