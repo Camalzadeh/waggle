@@ -29,6 +29,8 @@ tasks.test {
     systemProperty("waggle.hives", findProperty("hives")?.toString().orEmpty())
     systemProperty("waggle.icons", findProperty("icons")?.toString().orEmpty())
     systemProperty("waggle.frames", findProperty("frames")?.toString().orEmpty())
+    systemProperty("waggle.sizes", findProperty("sizes")?.toString().orEmpty())
+    systemProperty("waggle.sizes.only", findProperty("sizes.only")?.toString().orEmpty())
     systemProperty("waggle.env", findProperty("env")?.toString().orEmpty())
     systemProperty("waggle.live.host", findProperty("live.host")?.toString().orEmpty())
     systemProperty("waggle.live.port", findProperty("live.port")?.toString().orEmpty())
