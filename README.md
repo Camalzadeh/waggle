@@ -357,7 +357,7 @@ Extra tasks used to produce this README:
 #   (-Plive.host/-Plive.user/-Plive.key) or an MFA login (-Pmfa.port)
 ```
 
-To publish a release, push a tag: `git tag v1.0.1 && git push origin v1.0.1`. The workflow builds all four installers with that version and attaches them to the release.
+To publish a release, push a tag: `git tag v1.1.0 && git push origin v1.1.0`. The workflow builds all four installers with that version and attaches them to the release.
 
 ## Troubleshooting
 
