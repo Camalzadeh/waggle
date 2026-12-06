@@ -32,6 +32,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import java.io.File
+import com.jamalzadeh.waggle.domain.inspection.InspectionParser
+import com.jamalzadeh.waggle.domain.inspection.InspectionScript
+import com.jamalzadeh.waggle.domain.hive.HostKeyMismatchException
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -139,6 +142,40 @@ class LiveChecks {
     }
 
     /** Key-based SSH login to a real server, a snapshot, and a read-only Guard Bee health check. */
+    @Test
+    fun realServerHostKeyAndInspection() {
+        val host = System.getProperty("waggle.live.host").orEmpty()
+        val keyFile = System.getProperty("waggle.live.key").orEmpty()
+        if (host.isBlank() || keyFile.isBlank()) return
+        val config = SshConfig(
+            host = host,
+            port = System.getProperty("waggle.live.port")?.toIntOrNull() ?: 22,
+            username = System.getProperty("waggle.live.user").orEmpty(),
+            privateKey = File(keyFile).readText(),
+        )
+        runBlocking {
+            val known = MemoryKnownHosts()
+            val first = JschSshClient().connect(config, { _, _ -> null }, known)
+            val report = InspectionParser.parse(
+                SshHive(first, "live").run(InspectionScript.build(emptyList(), null)).stdout,
+                emptyList(), null, 0,
+            )
+            first.close()
+            println("inspection: uptime ${report.uptime}, docker ${report.dockerAvailable}, ${report.containers.size} containers running")
+            println("  failed ssh logins ${report.security.failedLogins24h}, updates ${report.security.pendingUpdates} (${report.security.securityUpdates} security), reboot ${report.security.rebootRequired}, banned ${report.security.bannedNow}")
+            println("  findings: ${report.findings.map { it.level }}")
+            assertTrue(report.takenAtEpochSeconds > 0)
+
+            // Same key again: connects. A different remembered key: refused during key exchange.
+            JschSshClient().connect(config, { _, _ -> null }, known).close()
+            val id = KnownHosts.idFor(config.host, config.port)
+            val wrong = MemoryKnownHosts().apply { remember(id, "SHA256:not-this-server") }
+            val refused = runCatching { JschSshClient().connect(config, { _, _ -> null }, wrong) }.exceptionOrNull()
+            println("changed host key -> ${refused?.let { it::class.simpleName }}")
+            assertTrue(refused is HostKeyMismatchException, "a changed host key must stop the login")
+        }
+    }
+
     @Test
     fun realServerWithKey() {
         val host = System.getProperty("waggle.live.host").orEmpty()

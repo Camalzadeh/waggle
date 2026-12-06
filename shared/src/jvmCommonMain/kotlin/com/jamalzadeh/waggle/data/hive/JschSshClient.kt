@@ -9,7 +9,10 @@ import com.jamalzadeh.waggle.domain.hive.SshPromptResponder
 import com.jamalzadeh.waggle.domain.hive.SshSession
 
 import com.jcraft.jsch.ChannelExec
+import com.jcraft.jsch.HostKey
+import com.jcraft.jsch.HostKeyRepository
 import com.jcraft.jsch.JSch
+import com.jcraft.jsch.JSchException
 import com.jcraft.jsch.Session
 import com.jcraft.jsch.UIKeyboardInteractive
 import com.jcraft.jsch.UserInfo
@@ -35,31 +38,63 @@ class JschSshClient : SshClient {
                 config.privateKeyPassphrase?.toByteArray(),
             )
         }
+        val id = KnownHosts.idFor(config.host, config.port)
+        val hostKeys = TrustOnFirstUse(jsch, id, knownHosts)
+        // The host key is checked during key exchange, before any password or one-time code is sent.
+        jsch.setHostKeyRepository(hostKeys)
         val session = jsch.getSession(config.username, config.host, config.port).apply {
             config.password?.let { setPassword(it.toByteArray()) }
-            setConfig("StrictHostKeyChecking", "no")
+            setConfig("StrictHostKeyChecking", "yes")
             setConfig("PreferredAuthentications", "publickey,keyboard-interactive,password")
             userInfo = PromptingUserInfo(config.password, prompts)
             setServerAliveInterval(15_000)
         }
-        session.connect(config.connectTimeoutMillis)
-        verifyHostKey(jsch, session, config, knownHosts)
+        try {
+            session.connect(config.connectTimeoutMillis)
+        } catch (e: JSchException) {
+            val mismatch = hostKeys.mismatch
+            if (mismatch != null) throw HostKeyMismatchException(id, mismatch.first, mismatch.second)
+            throw e
+        }
         JschSession(session)
     }
+}
 
-    private fun verifyHostKey(jsch: JSch, session: Session, config: SshConfig, knownHosts: KnownHosts) {
-        val hostKey = session.hostKey
-        val fingerprint = hostKey.getFingerPrint(jsch)
-        val id = KnownHosts.idFor(config.host, config.port)
+/**
+ * Trust on first use, enforced inside the key exchange: the first key a server shows is
+ * remembered, and a different key later makes JSch abort before authentication starts.
+ */
+private class TrustOnFirstUse(
+    private val jsch: JSch,
+    private val id: String,
+    private val knownHosts: KnownHosts,
+) : HostKeyRepository {
+
+    /** Known and offered fingerprints, when the server showed a different key. */
+    @Volatile var mismatch: Pair<String, String>? = null
+
+    override fun check(host: String?, key: ByteArray): Int {
+        val offered = HostKey(host ?: id, key).getFingerPrint(jsch)
         val known = knownHosts.fingerprintFor(id)
-        when {
-            known == null -> knownHosts.remember(id, fingerprint)
-            known != fingerprint -> {
-                session.disconnect()
-                throw HostKeyMismatchException(id, known, fingerprint)
+        return when {
+            known == null -> {
+                knownHosts.remember(id, offered)
+                HostKeyRepository.OK
+            }
+            known == offered -> HostKeyRepository.OK
+            else -> {
+                mismatch = known to offered
+                HostKeyRepository.CHANGED
             }
         }
     }
+
+    override fun add(hostkey: HostKey?, ui: UserInfo?) = Unit
+    override fun remove(host: String?, type: String?) = Unit
+    override fun remove(host: String?, type: String?, key: ByteArray?) = Unit
+    override fun getKnownHostsRepositoryID(): String = "waggle"
+    override fun getHostKey(): Array<HostKey> = emptyArray()
+    override fun getHostKey(host: String?, type: String?): Array<HostKey> = emptyArray()
 }
 
 private class JschSession(private val session: Session) : SshSession {
@@ -125,7 +160,8 @@ private class PromptingUserInfo(
         return passphrase != null
     }
 
-    override fun promptYesNo(message: String): Boolean = true
+    // Host keys are decided by TrustOnFirstUse; never say yes to an unexpected question.
+    override fun promptYesNo(message: String): Boolean = false
     override fun showMessage(message: String) = Unit
 
     override fun promptKeyboardInteractive(
