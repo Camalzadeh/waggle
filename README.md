@@ -66,7 +66,7 @@ Ready-to-run builds for every platform are on the **[latest release](https://git
 | Platform | File | Install |
 |---|---|---|
 | 🤖 Android 8.0+ | `Waggle-<version>-android.apk` | Open the APK on the phone and allow installs from this source. |
-| 🪟 Windows 10/11 | `Waggle-<version>-windows.msi` | Run the installer. Waggle appears in the Start menu. |
+| 🪟 Windows 10/11 | `Waggle-<version>-windows.msi` | Run the installer. It installs for your Windows user only, so no administrator rights are needed. Waggle appears in the Start menu. |
 | 🍎 macOS 12+ | `Waggle-<version>-macos.dmg` | Drag to Applications. The app is not notarized: the first time, right-click → **Open**. |
 | 🐧 Debian/Ubuntu | `Waggle-<version>-linux.deb` | `sudo apt install ./Waggle-<version>-linux.deb` |
 
