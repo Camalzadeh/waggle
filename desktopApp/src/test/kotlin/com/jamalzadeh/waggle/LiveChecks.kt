@@ -117,6 +117,9 @@ class LiveChecks {
             val settings = settings()
             val apiary = Apiary(settings, JschSshClient(), scope)
             val dance = WaggleDance(http, settings, apiary, scope)
+            val found = dance.findChatId(tg.botToken)
+            println("find my chat: ${if (found.getOrNull() == tg.chatId) "matches .env" else found.exceptionOrNull()?.message ?: "different chat"}")
+            assertTrue(found.isSuccess, "Find my chat failed")
             assertTrue(dance.sendTest().isSuccess, "test message failed")
             dance.start()
             withTimeout(30_000) { dance.log.first { log -> log.any { "web-01" in it.text } } }
