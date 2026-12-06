@@ -146,6 +146,8 @@ class OpenAiCompatibleClient(
             val args = runCatching { json.parseToJsonElement(arguments.ifBlank { "{}" }).jsonObject }
                 .getOrDefault(JsonObject(emptyMap()))
                 .mapValues { (_, value) -> (value as? JsonPrimitive)?.contentOrNull ?: value.toString() }
+                // Some models send {"": {}} for tools without parameters.
+                .filter { (key, value) -> key.isNotBlank() && value != "{}" }
             ToolCall(
                 name = function["name"]?.jsonPrimitive?.content.orEmpty(),
                 args = args,
