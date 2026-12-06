@@ -57,7 +57,7 @@ class ResponsiveShots {
         val folder = out ?: return
         folder.mkdirs()
         initKoin()
-        loadKoinModules(module { single { WaggleSettings(MapSettings()) } })
+        loadKoinModules(module { single { WaggleSettings(MapSettings()).apply { setTourSeen(true) } } })
         val only = System.getProperty("waggle.sizes.only").orEmpty().split(",").filter { it.isNotBlank() }
         runBlocking(Dispatchers.Main) {
             val koin = GlobalContext.get()

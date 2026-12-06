@@ -89,7 +89,7 @@ class ReadmeShots {
         val folder = out ?: return
         folder.mkdirs()
         initKoin()
-        loadKoinModules(module { single { WaggleSettings(MapSettings()) } })
+        loadKoinModules(module { single { WaggleSettings(MapSettings()).apply { setTourSeen(true) } } })
         runBlocking(Dispatchers.Main) {
             for (frame in listOf(desktop, phone)) {
                 shot("apiary", frame, 3500) { App(ApiaryRoute) }
@@ -103,6 +103,14 @@ class ReadmeShots {
             shot("investigation", desktop, 9000) { App(HiveRoute("demo-web")) }
             // Phone layout: open the Guard Bee tab.
             shot("investigation", phone, 1500, tapDp = Offset(309f, 89f)) { App(HiveRoute("demo-web")) }
+
+            // Scout's tour: the welcome, then the spotlight on web-01 after one tap.
+            koin.get<WaggleSettings>().setTourSeen(false)
+            for (frame in listOf(desktop, phone)) {
+                shot("tour-welcome", frame, 1800) { App(ApiaryRoute) }
+                shot("tour-hive", frame, 2600, tapDp = Offset(30f, frame.height - 40f)) { App(ApiaryRoute) }
+            }
+            koin.get<WaggleSettings>().setTourSeen(true)
 
             koin.get<WaggleSettings>().setPropolisSecret(Base32.encode(TotpEnrollment.newSecret()))
             for (frame in listOf(desktop, phone)) {
