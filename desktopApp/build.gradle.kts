@@ -47,7 +47,8 @@ compose.desktop {
                 iconFile.set(project.file("icons/waggle.ico"))
                 menuGroup = "Waggle"
                 shortcut = true
-                dirChooser = true
+                // Installs into the user's own profile (%LOCALAPPDATA%), so no administrator rights are needed.
+                perUserInstall = true
                 // Keeps upgrades in place instead of installing side by side.
                 upgradeUuid = "6f1d5c2e-8a43-4f0b-9c7e-3b2a1d9e7c41"
             }
