@@ -204,7 +204,7 @@ private fun technicalName(id: String, snapshot: HiveSnapshot) = when (id) {
     "load" -> "Load avg"
     "swap" -> "Swap"
     "services" -> "Failed units"
-    "containers" -> "Containers up"
+    "containers" -> "Containers"
     else -> id
 }
 
