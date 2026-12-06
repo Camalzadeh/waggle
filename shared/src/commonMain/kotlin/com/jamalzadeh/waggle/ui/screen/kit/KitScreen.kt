@@ -1,5 +1,12 @@
 package com.jamalzadeh.waggle.ui.screen.kit
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.Icon
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,9 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,6 +59,7 @@ fun KitScreen(onBack: () -> Unit, viewModel: KitViewModel = koinViewModel()) {
     val telegram by viewModel.telegram.collectAsState()
     val telegramStatus by viewModel.telegramStatus.collectAsState()
     val log by viewModel.danceLog.collectAsState()
+    val foundChatId by viewModel.foundChatId.collectAsState()
 
     Box(Modifier.fillMaxSize()) {
         HoneycombBackground(Modifier.fillMaxSize())
@@ -64,7 +69,7 @@ fun KitScreen(onBack: () -> Unit, viewModel: KitViewModel = koinViewModel()) {
         ) { padding ->
             Column(
                 Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())
-                    .wrapContentWidth().widthIn(max = 880.dp).padding(horizontal = 20.dp),
+                    .wrapContentWidth().widthIn(max = 880.dp).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 BrainSection(ai, onSelect = viewModel::selectProvider, onSave = viewModel::saveAi)
@@ -72,7 +77,9 @@ fun KitScreen(onBack: () -> Unit, viewModel: KitViewModel = koinViewModel()) {
                     telegram = telegram,
                     status = telegramStatus,
                     log = log.takeLast(5).reversed().map { (if (it.delivered) "✓ " else "✗ ") + it.text.lineSequence().first() },
+                    foundChatId = foundChatId,
                     onSave = viewModel::saveTelegram,
+                    onFindChat = viewModel::findChat,
                     onTest = viewModel::testTelegram,
                 )
                 KitSection("About Waggle", FieldGuide.Apiary.name, FieldGuide.Apiary.onYourServer) {
@@ -97,13 +104,20 @@ private fun BrainSection(ai: AiSettings, onSelect: (AiProvider) -> Unit, onSave:
     var baseUrl by remember(ai.provider) { mutableStateOf(ai.baseUrl) }
     var saved by remember(ai) { mutableStateOf(false) }
     KitSection("Guard Bee's brain", FieldGuide.GuardBee.name, FieldGuide.GuardBee.onYourServer) {
-        SingleChoiceSegmentedButtonRow {
-            AiProvider.entries.forEachIndexed { i, provider ->
-                SegmentedButton(
-                    selected = ai.provider == provider,
+        // Chips wrap onto a second line on a narrow phone instead of breaking words.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            AiProvider.entries.forEach { provider ->
+                val selected = ai.provider == provider
+                FilterChip(
+                    selected = selected,
                     onClick = { onSelect(provider) },
-                    shape = SegmentedButtonDefaults.itemShape(i, AiProvider.entries.size),
-                ) { Text(provider.title) }
+                    label = { Text(provider.title, maxLines = 1) },
+                    leadingIcon = if (selected) {
+                        { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                    } else {
+                        null
+                    },
+                )
             }
         }
         Text(ai.provider.keyHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -115,15 +129,30 @@ private fun BrainSection(ai: AiSettings, onSelect: (AiProvider) -> Unit, onSave:
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(model, { model = it.trim() }, label = { Text("Guard Bee model") }, singleLine = true, modifier = Modifier.weight(1f))
-            OutlinedTextField(
-                guardModel,
-                { guardModel = it.trim() },
-                label = { Text("Hive Memory model") },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
+        BoxWithConstraints {
+            val modelField = @Composable { fieldModifier: Modifier ->
+                OutlinedTextField(model, { model = it.trim() }, label = { Text("Guard Bee model", maxLines = 1) }, singleLine = true, modifier = fieldModifier)
+            }
+            val guardField = @Composable { fieldModifier: Modifier ->
+                OutlinedTextField(
+                    guardModel,
+                    { guardModel = it.trim() },
+                    label = { Text("Hive Memory model", maxLines = 1) },
+                    singleLine = true,
+                    modifier = fieldModifier,
+                )
+            }
+            if (maxWidth < 460.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    modelField(Modifier.fillMaxWidth())
+                    guardField(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    modelField(Modifier.weight(1f))
+                    guardField(Modifier.weight(1f))
+                }
+            }
         }
         if (ai.provider == AiProvider.OpenAiCompatible) {
             OutlinedTextField(
@@ -156,21 +185,30 @@ private fun DanceSection(
     telegram: TelegramSettings,
     status: String?,
     log: List<String>,
+    foundChatId: String?,
     onSave: (TelegramSettings) -> Unit,
+    onFindChat: (String) -> Unit,
     onTest: (TelegramSettings) -> Unit,
 ) {
     var token by remember { mutableStateOf(telegram.botToken) }
     var chatId by remember { mutableStateOf(telegram.chatId) }
     var enabled by remember { mutableStateOf(telegram.enabled) }
+    LaunchedEffect(foundChatId) {
+        foundChatId?.let {
+            chatId = it
+            onSave(TelegramSettings(token, it, enabled))
+        }
+    }
     KitSection("Waggle Dance on Telegram", FieldGuide.WaggleDance.name, FieldGuide.WaggleDance.onYourServer) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            WaggleDance(active = enabled, modifier = Modifier.size(72.dp))
+            WaggleDance(active = enabled, modifier = Modifier.size(60.dp))
             Spacer(Modifier.width(12.dp))
             Text(
-                "1. In Telegram, message @BotFather and send /newbot.\n" +
-                    "2. Paste the token below, then send any message to your new bot.\n" +
-                    "3. Open api.telegram.org/bot<token>/getUpdates and copy chat.id.",
+                "1. In Telegram, message @BotFather, send /newbot and paste the token below.\n" +
+                    "2. Send any message to your new bot.\n" +
+                    "3. Tap Find my chat.",
                 style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f),
             )
         }
         OutlinedTextField(
@@ -189,10 +227,13 @@ private fun DanceSection(
             })
             Spacer(Modifier.width(8.dp))
             Text("Dance when a hive gets stressed", modifier = Modifier.weight(1f))
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            OutlinedButton(enabled = token.isNotBlank(), onClick = { onFindChat(token) }) { Text("Find my chat", maxLines = 1) }
             OutlinedButton(
                 enabled = token.isNotBlank() && chatId.isNotBlank(),
                 onClick = { onTest(TelegramSettings(token, chatId, enabled)) },
-            ) { Text("Test dance") }
+            ) { Text("Test dance", maxLines = 1) }
         }
         status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         log.forEach { line ->
