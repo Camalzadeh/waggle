@@ -14,3 +14,7 @@ node_modules/
 
 # Editors
 .vscode/
+
+# Local secrets
+.env
+*.env
