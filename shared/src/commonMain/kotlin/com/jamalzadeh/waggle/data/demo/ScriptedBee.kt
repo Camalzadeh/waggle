@@ -64,7 +64,7 @@ class ScriptedBee(private val scenario: DemoScenario = DemoScenario.WebIncident)
     }
 
     private companion object {
-        const val STEP_DELAY_MILLIS = 900L
+        const val STEP_DELAY_MILLIS = 1_100L
 
         val SCRIPT = listOf(
             ToolCall("failed_services", emptyMap()),

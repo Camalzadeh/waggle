@@ -7,6 +7,7 @@ import com.jamalzadeh.waggle.domain.monitor.SnapshotParser
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.time.Clock
+import kotlinx.coroutines.delay
 
 /**
  * A recorded, realistic incident that runs without any server or network, so the app can be
@@ -67,6 +68,8 @@ class DemoHive(val scenario: DemoScenario = DemoScenario.WebIncident) : Hive {
     }
 
     override suspend fun run(command: String): CommandResult {
+        // A real SSH round trip takes a moment; this keeps the forager flights visible.
+        delay(ROUND_TRIP_MILLIS)
         val output = if (scenario == DemoScenario.WebIncident) respond(command) else scenario.respond(command)
         return CommandResult(exitCode = if (output == null) 127 else 0, stdout = output ?: "", stderr = if (output == null) "demo: no recording for this command" else "")
     }
@@ -121,6 +124,7 @@ class DemoHive(val scenario: DemoScenario = DemoScenario.WebIncident) : Hive {
     override fun close() = Unit
 
     private companion object {
+        const val ROUND_TRIP_MILLIS = 1_400L
         val DF_BEFORE = """
             Filesystem      Size  Used Avail Use% Mounted on
             /dev/sda1        40G   36G  3.6G  91% /
