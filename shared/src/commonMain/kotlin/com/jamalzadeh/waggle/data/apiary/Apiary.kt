@@ -263,6 +263,7 @@ class Apiary(
         val message = e.message.orEmpty()
         val friendly = when {
             "Auth fail" in message || "Auth cancel" in message -> "Login failed: check the username, password or key."
+            "Too many authentication failures" in message -> "Login failed: the password, key or one-time code was not accepted."
             "timeout" in message.lowercase() -> "The server did not answer in time. Is the host and port right?"
             "UnknownHost" in e::class.simpleName.orEmpty() || "nodename" in message -> "Unknown host name."
             "Connection refused" in message -> "Connection refused: is SSH running on that port?"
