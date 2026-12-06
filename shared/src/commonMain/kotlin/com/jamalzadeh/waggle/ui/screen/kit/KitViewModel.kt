@@ -31,6 +31,23 @@ class KitViewModel(
 
     fun saveTelegram(value: TelegramSettings) = settings.updateTelegram(value)
 
+    private val _foundChatId = MutableStateFlow<String?>(null)
+    /** The chat id found by [findChat], for the screen to fill in. */
+    val foundChatId: StateFlow<String?> = _foundChatId.asStateFlow()
+
+    fun findChat(botToken: String) {
+        _telegramStatus.value = "Looking for your chat..."
+        viewModelScope.launch {
+            dance.findChatId(botToken).fold(
+                onSuccess = {
+                    _foundChatId.value = it
+                    _telegramStatus.value = "Found your chat. Turn the dance on, or send a test."
+                },
+                onFailure = { _telegramStatus.value = it.message },
+            )
+        }
+    }
+
     fun testTelegram(value: TelegramSettings) {
         settings.updateTelegram(value)
         _telegramStatus.value = "Dancing..."

@@ -7,6 +7,7 @@ import com.jamalzadeh.waggle.data.settings.WaggleSettings
 import com.jamalzadeh.waggle.domain.monitor.HealthAssessment
 import com.jamalzadeh.waggle.domain.monitor.HealthLevel
 import io.ktor.client.HttpClient
+import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -19,7 +20,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlin.time.Clock
 
@@ -47,6 +52,21 @@ class WaggleDance(
 
     suspend fun sendTest(config: TelegramSettings = settings.telegram.value): Result<Unit> =
         send(config, "🐝 *Waggle Dance test*\nYour Telegram is connected. I will dance here when a hive gets stressed.")
+
+    /**
+     * Finds the chat of the newest message sent to the bot, so the beekeeper never has to
+     * copy a chat id from a raw API page.
+     */
+    suspend fun findChatId(botToken: String): Result<String> = runCatching {
+        val response = http.get("https://api.telegram.org/bot$botToken/getUpdates")
+        if (!response.status.isSuccess()) error("Telegram answered ${response.status.value}. Is the bot token right?")
+        val updates = Json.parseToJsonElement(response.bodyAsText()).jsonObject["result"]?.jsonArray.orEmpty()
+        updates.reversed().firstNotNullOfOrNull { update ->
+            val obj = update.jsonObject
+            val message = obj["message"] ?: obj["edited_message"] ?: obj["my_chat_member"] ?: obj["channel_post"]
+            message?.jsonObject?.get("chat")?.jsonObject?.get("id")?.jsonPrimitive?.content
+        } ?: error("No message yet. Send any message to your bot in Telegram, then try again.")
+    }
 
     private fun inspect(hive: HiveState) {
         val telegram = settings.telegram.value
