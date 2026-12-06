@@ -1,6 +1,7 @@
 package com.jamalzadeh.waggle.domain.agent
 
 import com.jamalzadeh.waggle.domain.guard.Guard
+import com.jamalzadeh.waggle.domain.guard.SecretMask
 import com.jamalzadeh.waggle.domain.hive.Hive
 import com.jamalzadeh.waggle.domain.llm.FunctionSpec
 import com.jamalzadeh.waggle.domain.llm.LlmClient
@@ -119,7 +120,8 @@ class GuardBeeAgent(
             )
         }
         emit(AgentEvent.ForagerOut(call.name, call.args))
-        val raw = ForagerTools.run(hive, call.name, call.args)
+        // Secrets never leave the device: they are masked before the guard or any model sees the output.
+        val raw = SecretMask.mask(ForagerTools.run(hive, call.name, call.args))
         seenOutput.append(compact(raw)).append('\n')
         val screened = guard.screen(source = call.name, text = raw, trusted = false)
         if (screened.quarantined.isNotEmpty()) {
