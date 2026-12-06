@@ -21,7 +21,8 @@ class ToolArgumentException(message: String) : IllegalArgumentException(message)
 
 object ForagerTools {
 
-    private val UNIT_NAME = Regex("^[A-Za-z0-9@._:-]{1,96}$")
+    // The first character is a letter or digit, so a value can never be read as an option ("-f", "-H host").
+    private val UNIT_NAME = Regex("^[A-Za-z0-9][A-Za-z0-9@._:-]{0,95}$")
     private val ABSOLUTE_PATH = Regex("^/[A-Za-z0-9._/-]{0,200}$")
     private const val DOCKER_FORMAT = "'{{.Names}}\t{{.Status}}\t{{.Image}}'"
 

@@ -17,7 +17,8 @@ class ProposalReminderTest {
     fun findsAFixThatWasOnlyWrittenDown() {
         val missing = GuardBeeAgent.unqueuedCommands(answer, setOf("Stop service: apache2.service"))
         assertEquals(listOf("systemctl restart nginx.service"), missing)
-        assertTrue("nginx.service" in GuardBeeAgent.reminderFor(missing))
+        assertTrue("1 change(s)" in GuardBeeAgent.reminderFor(missing))
+        assertTrue("nginx" !in GuardBeeAgent.reminderFor(missing), "the reminder must not echo answer text")
     }
 
     @Test

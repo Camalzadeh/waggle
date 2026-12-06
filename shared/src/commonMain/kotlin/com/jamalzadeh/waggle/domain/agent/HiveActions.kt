@@ -35,7 +35,20 @@ data class ActionProposal(
 }
 
 object ActionValidator {
-    private val SAFE_TARGET = Regex("^[A-Za-z0-9@._:-]{1,96}$")
+    // Starts with a letter or digit, so a target can never be read as an option.
+    private val SAFE_TARGET = Regex("^[A-Za-z0-9][A-Za-z0-9@._:-]{0,95}$")
+
+    /**
+     * Services that keep the server reachable or the machine itself running. Stopping or
+     * restarting one can lock the beekeeper out, so Guard Bee may never propose it, even if
+     * a log line "suggests" it. Prefixes end with `-` or `@`.
+     */
+    private val PROTECTED_UNITS = setOf(
+        "ssh", "sshd", "dbus", "dbus-broker", "networking", "NetworkManager", "network", "docker", "containerd",
+        "ufw", "firewalld", "nftables", "iptables", "netfilter-persistent", "fail2ban", "cron", "crond", "init",
+    )
+    private val OTHER_UNIT_TYPES = setOf("target", "mount", "automount", "socket", "timer", "path", "slice", "scope", "swap", "device")
+    private val PROTECTED_PREFIXES = listOf("systemd-", "getty", "serial-getty", "user@", "user-runtime-dir@", "wpa_supplicant")
 
     /** Returns a proposal, or an error message the model can read and correct. */
     fun validate(id: Long, actionId: String, target: String?, reason: String): Result<ActionProposal> {
@@ -45,6 +58,21 @@ object ActionValidator {
         if (kind.targetLabel != null && (cleanTarget == null || !SAFE_TARGET.matches(cleanTarget))) {
             return Result.failure(IllegalArgumentException("Action '$actionId' needs a valid ${kind.targetLabel} name"))
         }
+        if (kind.targetLabel == "unit" && cleanTarget != null) {
+            unitProblem(cleanTarget)?.let { return Result.failure(IllegalArgumentException(it)) }
+        }
         return Result.success(ActionProposal(id, kind, if (kind.targetLabel != null) cleanTarget else null, reason.take(400)))
+    }
+
+    private fun unitProblem(unit: String): String? {
+        val suffix = unit.substringAfterLast('.', "")
+        if (suffix in OTHER_UNIT_TYPES) {
+            return "Only .service units can be restarted or stopped, not '$unit'."
+        }
+        val name = unit.removeSuffix(".service")
+        if (name in PROTECTED_UNITS || PROTECTED_PREFIXES.any { name.startsWith(it) }) {
+            return "'$unit' keeps the server reachable or running, so Waggle never proposes changing it. Find another fix."
+        }
+        return null
     }
 }

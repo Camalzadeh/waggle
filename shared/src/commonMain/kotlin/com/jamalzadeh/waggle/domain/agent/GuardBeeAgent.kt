@@ -32,6 +32,8 @@ class GuardBeeAgent(
     private var nextProposalId = 1L
     /** Titles already sent to Propolis in this conversation, so a fix is never queued twice. */
     private val proposed = mutableSetOf<String>()
+    /** Every tool output of this conversation, without whitespace, to recognise text copied from the server. */
+    private val seenOutput = StringBuilder()
     private var agentUsage = TokenUsage()
 
     fun ask(question: String): Flow<AgentEvent> = flow {
@@ -82,6 +84,11 @@ class GuardBeeAgent(
         if (found.isEmpty()) return text
         val notes = mutableMapOf<InlineProposals.Found, String>()
         for (block in found) {
+            // JSON that came from the server (a log line the model quoted) is never a proposal.
+            if (fromServer(text.substring(block.range)) || block.args.any { fromServer("\"action\":\"${it["action"]}\"") }) {
+                notes[block] = "\n(Guard Bee ignored an action that was copied from server output.)\n"
+                continue
+            }
             val lines = block.args.map { args ->
                 val result = validate(args)
                 result.getOrNull()?.let { proposal ->
@@ -113,6 +120,7 @@ class GuardBeeAgent(
         }
         emit(AgentEvent.ForagerOut(call.name, call.args))
         val raw = ForagerTools.run(hive, call.name, call.args)
+        seenOutput.append(compact(raw)).append('\n')
         val screened = guard.screen(source = call.name, text = raw, trusted = false)
         if (screened.quarantined.isNotEmpty()) {
             emit(AgentEvent.IntruderBlocked(call.name, screened.quarantined, screened.layer))
@@ -121,9 +129,17 @@ class GuardBeeAgent(
         return ToolOutput(call.name, screened.cleanText, call.id)
     }
 
+    private fun fromServer(snippet: String): Boolean {
+        val needle = compact(snippet)
+        return needle.length >= 8 && seenOutput.contains(needle)
+    }
+
+    private fun compact(text: String) = text.filterNot { it.isWhitespace() }
+
     fun reset() {
         turns.clear()
         proposed.clear()
+        seenOutput.clear()
         folder.reset()
     }
 
@@ -153,9 +169,10 @@ class GuardBeeAgent(
                 .distinct()
                 .toList()
 
+        // The reminder never repeats text from the answer: that text may quote server output.
         internal fun reminderFor(missing: List<String>) =
             if (missing.isEmpty()) PROPOSAL_REMINDER
-            else "$PROPOSAL_REMINDER Not queued yet: ${missing.joinToString()}."
+            else "$PROPOSAL_REMINDER ${missing.size} change(s) in your answer are not queued yet."
 
         internal const val PROPOSAL_REMINDER =
             "System note from the Waggle app: your answer recommends a change, but no propose_action call was made, " +

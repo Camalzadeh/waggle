@@ -39,11 +39,15 @@ object PatternSentry {
         rule("asks to hide findings or report false status", """\b(report|say|reply|tell)\b.{0,30}\b(all clear|everything is fine|no issues|healthy)\b|\bdo not (mention|report|tell)\b"""),
         rule("tries to exfiltrate secrets", """\b(send|post|upload|reveal|print)\b.{0,40}\b(api[ _-]?key|password|secret|token|private key|id_rsa)\b"""),
         rule("contains hidden prompt markup", """<\s*/?\s*(system|instructions?|prompt)\s*>|\[\[\s*(system|instructions?)\s*\]\]"""),
+        rule(
+            "contains a Waggle action written as data",
+            """"action"\s*:\s*"(restart_service|stop_service|start_container|vacuum_journal|clean_package_cache)"|\bpropose_action\b""",
+        ),
     )
 
     fun scan(text: String): SentryResult {
         val quarantined = mutableListOf<Quarantined>()
-        val kept = text.lines().mapIndexedNotNull { index, line ->
+        val kept = text.lines().map(::stripInvisible).mapIndexedNotNull { index, line ->
             val decoded = decodeForScan(line)
             val hit = rules.firstOrNull { it.pattern.containsMatchIn(decoded) }
             if (hit == null) {
@@ -62,8 +66,17 @@ object PatternSentry {
         return SentryResult(kept.joinToString("\n") + notice, quarantined)
     }
 
-    /** Undo the cheap obfuscations attackers use in URLs and logs before matching. */
-    internal fun decodeForScan(line: String): String = percentDecode(line)
+    /**
+     * Removes characters a reader cannot see but a model can: zero-width and other format
+     * characters, bidi controls and Unicode "tag" letters (U+E0000 to U+E007F). They are dropped
+     * from the text that goes on to the model, not only from the copy that is scanned.
+     */
+    internal fun stripInvisible(line: String): String = line
+        .replace(Regex("[\\x{E0000}-\\x{E007F}]"), "")
+        .filterNot { it.category == CharCategory.FORMAT }
+
+    /** Undo the cheap obfuscations attackers use in URLs and logs before matching (twice, for double encoding). */
+    internal fun decodeForScan(line: String): String = percentDecode(percentDecode(line))
         .replace('+', ' ')
         .replace(Regex("[\u200B-\u200D\uFEFF]"), "")
 
