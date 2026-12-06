@@ -90,7 +90,7 @@ No server and no API key are needed. Waggle ships with a **Demo Apiary** of thre
    - a **robber bee** hidden in a web server log is caught at the entrance, and the *Entrance log* counts it;
    - older tool output is **capped** (summarised) when the planner says it pays off;
    - Guard Bee finds the cause: Apache grabbed port 80 after an unattended upgrade, so nginx cannot start.
-5. **Approve a fix with Propolis.** Guard Bee proposed fixes, so the 🔒 icon shows a badge. Open it, tap **Set up Propolis** and scan the QR code with Google Authenticator. For demo hives only, a helper card also shows the current code, so a phone is optional. Approve **Stop service: apache2.service**, then **Restart service: nginx.service**. Go back to web-01: Sick Bees drops to 0 and the vitality rises.
+5. **Approve a fix with Propolis.** Guard Bee proposed fixes, so the 🔒 icon shows a badge. Open it, tap **Set up Propolis** and scan the QR code with Google Authenticator. For demo hives only, a helper card also shows the current code, so a phone is optional. Approve **Stop service: apache2.service**, then **Restart service: nginx.service** (the keyboard's ✓ key approves too). Approve the journal and Redis seals as well, then go back to web-01: Sick Bees drops to 0, every cell turns green and the vitality climbs from 29 to 100.
 6. **Open the Field Guide** (📖) to see every name in one place, including the eleven forager bees.
 7. **Optional:** add a free Groq key in **Beekeeper's Kit** (⚙) and ask your own questions. Guard Bee now investigates live, also on the demo hives.
 
@@ -177,6 +177,10 @@ No server and no API key are needed. Waggle ships with a **Demo Apiary** of thre
 | Apiary | Honeycomb | Guard Bee | Propolis | Field Guide |
 |---|---|---|---|---|
 | <img src="docs/screenshots/apiary-phone.png" width="160" /> | <img src="docs/screenshots/hive-phone.png" width="160" /> | <img src="docs/screenshots/investigation-phone.png" width="160" /> | <img src="docs/screenshots/propolis-phone.png" width="160" /> | <img src="docs/screenshots/guide-phone.png" width="160" /> |
+
+**web-01 after the four sealed fixes**
+
+<img src="docs/screenshots/android-healed.png" width="200" />
 
 **A real server with password + Google Authenticator, from the Android emulator**
 
