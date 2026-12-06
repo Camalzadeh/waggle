@@ -34,6 +34,7 @@ tasks.test {
     systemProperty("waggle.live.port", findProperty("live.port")?.toString().orEmpty())
     systemProperty("waggle.live.user", findProperty("live.user")?.toString().orEmpty())
     systemProperty("waggle.live.key", findProperty("live.key")?.toString().orEmpty())
+    systemProperty("waggle.mfa.port", findProperty("mfa.port")?.toString().orEmpty())
     testLogging { showStandardStreams = true }
     outputs.upToDateWhen { false }
 }

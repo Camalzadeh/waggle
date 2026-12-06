@@ -17,7 +17,10 @@ import com.jamalzadeh.waggle.domain.agent.SurvivalContextFolder
 import com.jamalzadeh.waggle.domain.guard.GuardBee
 import com.jamalzadeh.waggle.domain.hive.KnownHosts
 import com.jamalzadeh.waggle.domain.hive.SshConfig
+import com.jamalzadeh.waggle.domain.hive.SshPromptResponder
 import com.jamalzadeh.waggle.domain.monitor.HealthAssessment
+import com.jamalzadeh.waggle.domain.propolis.Base32
+import com.jamalzadeh.waggle.domain.propolis.Totp
 import com.russhwolf.settings.MapSettings
 import io.ktor.client.plugins.HttpTimeout
 import kotlinx.coroutines.CoroutineScope
@@ -173,6 +176,48 @@ class LiveChecks {
             }
             session.close()
         }
+    }
+
+    /**
+     * Password + Google Authenticator login, e.g. to docker/mfa-hive running on a real server
+     * and reached through an SSH tunnel: -Pmfa.port=<local tunnel port>
+     */
+    @Test
+    fun mfaLoginThroughTunnel() {
+        val port = System.getProperty("waggle.mfa.port")?.toIntOrNull() ?: return
+        val prompts = mutableListOf<String>()
+        val totp = Totp(Base32.decode("JBSWY3DPEHPK3PXP"))
+        runBlocking {
+            val session = JschSshClient().connect(
+                SshConfig(host = "127.0.0.1", port = port, username = "beekeeper", password = "waggle"),
+                SshPromptResponder { prompt, _ ->
+                    prompts += prompt
+                    totp.code(System.currentTimeMillis() / 1000)
+                },
+                MemoryKnownHosts(),
+            )
+            val snapshot = SshHive(session, "mfa").snapshot()
+            println("mfa prompts: $prompts")
+            println("mfa hive: ${snapshot.osName}, vitality ${HealthAssessment.score(snapshot)}")
+            assertTrue(prompts.any { it.contains("code", ignoreCase = true) }, "no one-time code was asked")
+            session.close()
+        }
+    }
+
+    @Test
+    fun mfaRejectsAWrongCode() {
+        val port = System.getProperty("waggle.mfa.port")?.toIntOrNull() ?: return
+        val result = runCatching {
+            runBlocking {
+                JschSshClient().connect(
+                    SshConfig(host = "127.0.0.1", port = port, username = "beekeeper", password = "waggle"),
+                    SshPromptResponder { _, _ -> "000000" },
+                    MemoryKnownHosts(),
+                ).close()
+            }
+        }
+        println("wrong code -> ${result.exceptionOrNull()?.message}")
+        assertTrue(result.isFailure, "a wrong code was accepted")
     }
 
     private fun describe(item: ChatItem) = when (item) {
