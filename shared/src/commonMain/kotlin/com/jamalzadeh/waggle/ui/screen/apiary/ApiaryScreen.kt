@@ -1,5 +1,12 @@
 package com.jamalzadeh.waggle.ui.screen.apiary
 
+import com.jamalzadeh.waggle.ui.onboarding.tourTarget
+import com.jamalzadeh.waggle.ui.onboarding.TourTargets
+import com.jamalzadeh.waggle.ui.onboarding.TourIds
+import com.jamalzadeh.waggle.ui.onboarding.LocalTourTargets
+import com.jamalzadeh.waggle.ui.onboarding.BeeTour
+import com.jamalzadeh.waggle.ui.onboarding.ApiaryTour
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
@@ -85,18 +92,23 @@ fun ApiaryScreen(
     val waiting by viewModel.waitingSeals.collectAsState()
     val aiConfigured by viewModel.aiConfigured.collectAsState()
     val prompt by viewModel.prompt.collectAsState()
+    val tourSeen by viewModel.tourSeen.collectAsState()
+    val tourTargets = remember { TourTargets() }
     var adding by remember { mutableStateOf(false) }
     var connecting by remember { mutableStateOf<HiveState?>(null) }
 
+    CompositionLocalProvider(LocalTourTargets provides tourTargets) {
     Box(Modifier.fillMaxSize()) {
         HoneycombBackground(Modifier.fillMaxSize())
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
                 WaggleTopBar(title = "Waggle", subtitle = "Your apiary") {
-                    PropolisAction(waiting, onOpenPropolis)
-                    FieldGuideAction(onOpenGuide)
-                    IconButton(onClick = onOpenKit) { Icon(Icons.Filled.Tune, contentDescription = "Beekeeper's Kit") }
+                    PropolisAction(waiting, onOpenPropolis, Modifier.tourTarget(TourIds.PROPOLIS))
+                    FieldGuideAction(onOpenGuide, Modifier.tourTarget(TourIds.FIELD_GUIDE))
+                    IconButton(onClick = onOpenKit, modifier = Modifier.tourTarget(TourIds.KIT)) {
+                        Icon(Icons.Filled.Tune, contentDescription = "Beekeeper's Kit")
+                    }
                 }
             },
         ) { padding ->
@@ -134,6 +146,18 @@ fun ApiaryScreen(
                 }
             }
         }
+
+        if (!tourSeen) {
+            BeeTour(
+                steps = ApiaryTour,
+                onDone = viewModel::finishTour,
+                onFinish = {
+                    viewModel.finishTour()
+                    onOpenHive(TourIds.FIRST_DEMO_HIVE)
+                },
+            )
+        }
+    }
     }
 
     if (adding) {
@@ -171,7 +195,11 @@ fun ApiaryScreen(
 private fun YourHives(real: List<HiveState>, onAdd: () -> Unit, onHive: (HiveState) -> Unit) {
     SectionHeader("Your hives", FieldGuide.Apiary.name, FieldGuide.Apiary.onYourServer)
     HoneycombGrid(count = real.size + 1, cellSize = 170.dp, minCellSize = 128.dp) { index ->
-        if (index == real.size) AddHiveCell(onAdd) else real[index].let { hive -> HiveCell(hive) { onHive(hive) } }
+        if (index == real.size) {
+            Box(Modifier.fillMaxSize().tourTarget(TourIds.ADD_HIVE)) { AddHiveCell(onAdd) }
+        } else {
+            real[index].let { hive -> HiveCell(hive) { onHive(hive) } }
+        }
     }
     if (real.isEmpty()) {
         Text(
@@ -187,7 +215,8 @@ private fun DemoApiary(demo: List<HiveState>, onOpenHive: (String) -> Unit) {
     SectionHeader("Demo Apiary", FieldGuide.DemoApiary.name, FieldGuide.DemoApiary.onYourServer)
     HoneycombGrid(count = demo.size, cellSize = 170.dp, minCellSize = 118.dp) { index ->
         val hive = demo[index]
-        HiveCell(hive) { onOpenHive(hive.id) }
+        val marker = if (hive.id == TourIds.FIRST_DEMO_HIVE) Modifier.tourTarget(TourIds.FIRST_DEMO_HIVE, hexagon = true) else Modifier
+        Box(Modifier.fillMaxSize().then(marker)) { HiveCell(hive) { onOpenHive(hive.id) } }
     }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f))) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

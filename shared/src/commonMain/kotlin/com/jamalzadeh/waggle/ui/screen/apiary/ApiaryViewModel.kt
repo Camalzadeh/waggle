@@ -33,6 +33,10 @@ class ApiaryViewModel(
         .map { it.isConfigured }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), settings.ai.value.isConfigured)
 
+    val tourSeen: StateFlow<Boolean> = settings.tourSeen
+
+    fun finishTour() = settings.setTourSeen(true)
+
     fun addHive(name: String, host: String, port: Int, username: String, authMethod: AuthMethod): String {
         val id = "hive-" + Random.nextLong(0, Long.MAX_VALUE).toString(36)
         apiary.addHive(HiveProfile(id, name.ifBlank { host }, host.trim(), port, username.trim(), authMethod))

@@ -67,8 +67,8 @@ fun WaggleTopBar(
 
 /** Propolis queue button with a badge for waiting seals. */
 @Composable
-fun PropolisAction(waiting: Int, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
+fun PropolisAction(waiting: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(onClick = onClick, modifier = modifier) {
         BadgedBox(badge = { if (waiting > 0) Badge { Text(waiting.toString()) } }) {
             Icon(Icons.Filled.Lock, contentDescription = "Propolis")
         }
@@ -76,6 +76,6 @@ fun PropolisAction(waiting: Int, onClick: () -> Unit) {
 }
 
 @Composable
-fun FieldGuideAction(onClick: () -> Unit) {
-    IconButton(onClick = onClick) { Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = "Field Guide") }
+fun FieldGuideAction(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(onClick = onClick, modifier = modifier) { Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = "Field Guide") }
 }

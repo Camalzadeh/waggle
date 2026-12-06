@@ -84,6 +84,15 @@ class WaggleSettings(private val settings: Settings = Settings()) {
 
     fun removeHive(id: String) = persistHives(_hives.value.filterNot { it.id == id })
 
+    private val _tourSeen = MutableStateFlow(settings.getBoolean(KEY_TOUR, false))
+    /** Whether Scout's first-launch tour has been shown. */
+    val tourSeen: StateFlow<Boolean> = _tourSeen.asStateFlow()
+
+    fun setTourSeen(seen: Boolean) {
+        settings.putBoolean(KEY_TOUR, seen)
+        _tourSeen.value = seen
+    }
+
     fun setPropolisSecret(base32: String?) {
         if (base32 == null) settings.remove(KEY_PROPOLIS) else settings.putString(KEY_PROPOLIS, base32)
         _propolisSecret.value = base32
@@ -145,6 +154,7 @@ class WaggleSettings(private val settings: Settings = Settings()) {
         const val KEY_HIVES = "hives"
         const val KEY_KNOWN_HOSTS = "knownHosts"
         const val KEY_PROPOLIS = "propolis.secret"
+        const val KEY_TOUR = "tour.seen"
         val hivesSerializer = ListSerializer(HiveProfile.serializer())
         val knownHostsSerializer = MapSerializer(String.serializer(), String.serializer())
     }
