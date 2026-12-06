@@ -58,10 +58,13 @@ class GuardBeeAgent(
                 val text = response.text ?: "Guard Bee has nothing to add."
                 // Models often describe a fix (or even claim they queued it) without calling the tool.
                 // Remind them once, so the fix really reaches Propolis.
-                if (!reminded && proposed.size == proposedBefore && InlineProposals.find(text).isEmpty() && mentionsAFix(text)) {
-                    reminded = true
-                    turns += Turn.User(PROPOSAL_REMINDER)
-                    continue
+                if (!reminded && InlineProposals.find(text).isEmpty()) {
+                    val missing = unqueuedCommands(text, proposed)
+                    if (missing.isNotEmpty() || (proposed.size == proposedBefore && mentionsAFix(text))) {
+                        reminded = true
+                        turns += Turn.User(reminderFor(missing))
+                        continue
+                    }
                 }
                 emit(AgentEvent.Answer(rescueInlineProposals(text)))
                 return@flow
@@ -133,6 +136,26 @@ class GuardBeeAgent(
         )
 
         internal fun mentionsAFix(text: String) = FIX_WORDS.containsMatchIn(text)
+
+        private val FIX_COMMAND = Regex(
+            """(?:systemctl\s+(?:restart|start|stop)|docker\s+start)\s+['"]?([\w@.-]+)""",
+            RegexOption.IGNORE_CASE,
+        )
+
+        /** Fix commands named in the answer whose unit or container has no proposal waiting in Propolis. */
+        internal fun unqueuedCommands(text: String, proposedTitles: Set<String>): List<String> =
+            FIX_COMMAND.findAll(text)
+                .filter { match ->
+                    val name = match.groupValues[1].trimEnd('.').removeSuffix(".service")
+                    proposedTitles.none { title -> title.substringAfter(": ", "").removeSuffix(".service") == name }
+                }
+                .map { it.value.trimEnd('.') }
+                .distinct()
+                .toList()
+
+        internal fun reminderFor(missing: List<String>) =
+            if (missing.isEmpty()) PROPOSAL_REMINDER
+            else "$PROPOSAL_REMINDER Not queued yet: ${missing.joinToString()}."
 
         internal const val PROPOSAL_REMINDER =
             "System note from the Waggle app: your answer recommends a change, but no propose_action call was made, " +
