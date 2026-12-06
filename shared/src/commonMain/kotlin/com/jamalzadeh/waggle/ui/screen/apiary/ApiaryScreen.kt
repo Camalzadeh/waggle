@@ -1,5 +1,12 @@
 package com.jamalzadeh.waggle.ui.screen.apiary
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -93,48 +100,38 @@ fun ApiaryScreen(
                 }
             },
         ) { padding ->
-            Column(
-                Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                if (!aiConfigured) BrainBanner(onOpenKit)
-
+            BoxWithConstraints(Modifier.padding(padding).fillMaxSize()) {
+                val wide = maxWidth >= 860.dp
+                val narrow = maxWidth < 480.dp
                 val real = hives.filterNot { it.isDemo }
-                SectionHeader("Your hives", FieldGuide.Apiary.name, FieldGuide.Apiary.onYourServer)
-                HoneycombGrid(count = real.size + 1, cellSize = 150.dp) { index ->
-                    if (index == real.size) {
-                        AddHiveCell { adding = true }
-                    } else {
-                        val hive = real[index]
-                        HiveCell(hive) {
-                            if (hive.status == HiveStatus.Live) onOpenHive(hive.id) else connecting = hive
-                        }
-                    }
-                }
-                if (real.isEmpty()) {
-                    Text(
-                        "Add a server with its SSH address. Waggle installs nothing on it: every reading is a plain, read-only Linux command.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-
-                SectionHeader("Demo Apiary", FieldGuide.DemoApiary.name, FieldGuide.DemoApiary.onYourServer)
                 val demo = hives.filter { it.isDemo }
-                HoneycombGrid(count = demo.size, cellSize = 150.dp) { index ->
-                    val hive = demo[index]
-                    HiveCell(hive) { onOpenHive(hive.id) }
-                }
-                demo.forEach { hive ->
-                    hive.scenario?.let {
-                        Text(
-                            "${hive.name} - ${it.summary}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    Column(
+                        Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 1200.dp)
+                            .padding(horizontal = if (narrow) 14.dp else 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        if (!aiConfigured) BrainBanner(onOpenKit, compact = narrow)
+                        val yourHives: @Composable () -> Unit = {
+                            YourHives(
+                                real = real,
+                                onAdd = { adding = true },
+                                onHive = { hive -> if (hive.status == HiveStatus.Live) onOpenHive(hive.id) else connecting = hive },
+                            )
+                        }
+                        val demoApiary: @Composable () -> Unit = { DemoApiary(demo, onOpenHive) }
+                        if (wide) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { yourHives() }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { demoApiary() }
+                            }
+                        } else {
+                            yourHives()
+                            demoApiary()
+                        }
+                        Spacer(Modifier.height(24.dp))
                     }
                 }
-                Spacer(Modifier.height(24.dp))
             }
         }
     }
@@ -171,6 +168,49 @@ fun ApiaryScreen(
 }
 
 @Composable
+private fun YourHives(real: List<HiveState>, onAdd: () -> Unit, onHive: (HiveState) -> Unit) {
+    SectionHeader("Your hives", FieldGuide.Apiary.name, FieldGuide.Apiary.onYourServer)
+    HoneycombGrid(count = real.size + 1, cellSize = 170.dp, minCellSize = 128.dp) { index ->
+        if (index == real.size) AddHiveCell(onAdd) else real[index].let { hive -> HiveCell(hive) { onHive(hive) } }
+    }
+    if (real.isEmpty()) {
+        Text(
+            "Add a server with its SSH address. Waggle installs nothing on it: every reading is a plain, read-only Linux command.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun DemoApiary(demo: List<HiveState>, onOpenHive: (String) -> Unit) {
+    SectionHeader("Demo Apiary", FieldGuide.DemoApiary.name, FieldGuide.DemoApiary.onYourServer)
+    HoneycombGrid(count = demo.size, cellSize = 170.dp, minCellSize = 118.dp) { index ->
+        val hive = demo[index]
+        HiveCell(hive) { onOpenHive(hive.id) }
+    }
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f))) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            demo.forEach { hive ->
+                val story = hive.scenario?.summary ?: return@forEach
+                val color = hive.vitality?.let { levelColor(vitalityLevel(it)) } ?: HiveColors.Wax
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onOpenHive(hive.id) }.padding(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(color))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(hive.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Text(story, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun SectionHeader(title: String, infoTitle: String, info: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -180,22 +220,33 @@ private fun SectionHeader(title: String, infoTitle: String, info: String) {
 }
 
 @Composable
-private fun BrainBanner(onOpenKit: () -> Unit) {
+private fun BrainBanner(onOpenKit: () -> Unit, compact: Boolean) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Bee(BeeRole.Guard, size = 36.dp)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Guard Bee is using the recorded demo bee", fontWeight = FontWeight.Bold)
-                Text(
-                    "Add a free Groq or Gemini key to ask your own questions. The Demo Apiary works either way.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
+        val title = "Guard Bee is using the recorded demo bee"
+        val body = "Add a free Groq or Gemini key to ask your own questions. The Demo Apiary works either way."
+        if (compact) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Bee(BeeRole.Guard, size = 30.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                }
+                Text(body, style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = onOpenKit, modifier = Modifier.align(Alignment.End)) { Text("Add key") }
             }
-            TextButton(onClick = onOpenKit) { Text("Add key") }
+        } else {
+            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Bee(BeeRole.Guard, size = 36.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(body, style = MaterialTheme.typography.bodySmall)
+                }
+                TextButton(onClick = onOpenKit) { Text("Add key") }
+            }
         }
     }
 }
