@@ -180,7 +180,7 @@ class Apiary(
                 onSuccess = { r ->
                     val text = (r.stdout + "\n" + r.stderr).trim()
                     val failed = r.exitCode != 0 || text.startsWith("Job for") || text.contains("password is required")
-                    it.copy(status = if (failed) SealStatus.Failed else SealStatus.Done, output = text.ifEmpty { "Done." })
+                    it.copy(status = if (failed) SealStatus.Failed else SealStatus.Done, output = text.ifEmpty { null })
                 },
                 onFailure = { e -> it.copy(status = SealStatus.Failed, output = e.message) },
             )

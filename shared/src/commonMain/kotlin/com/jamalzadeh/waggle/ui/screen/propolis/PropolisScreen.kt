@@ -219,7 +219,7 @@ private fun SealCard(seal: Seal, enrolled: Boolean, onApprove: (String) -> Unit,
                     Text("Running on ${seal.hiveName}…")
                 }
                 SealStatus.Done, SealStatus.Failed -> Text(
-                    (if (seal.status == SealStatus.Done) "Done. " else "Failed. ") + seal.output.orEmpty(),
+                    listOfNotNull(if (seal.status == SealStatus.Done) "Done." else "Failed.", seal.output?.takeIf { it.isNotBlank() }).joinToString(" "),
                     color = tint,
                     style = MaterialTheme.typography.bodySmall,
                 )
