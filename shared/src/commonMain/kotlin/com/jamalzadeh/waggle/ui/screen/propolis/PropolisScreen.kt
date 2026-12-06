@@ -1,5 +1,7 @@
 package com.jamalzadeh.waggle.ui.screen.propolis
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -102,12 +104,17 @@ fun PropolisScreen(onBack: () -> Unit, viewModel: PropolisViewModel = koinViewMo
                     } else {
                         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Bee(BeeRole.Guard, size = 26.dp)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("Propolis is sealed", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                    TextButton(onClick = { showQr = !showQr }) { Text(if (showQr) "Hide QR" else "Show QR") }
-                                    TextButton(onClick = viewModel::resetEnrollment) { Text("Reset") }
+                                FlowRow(verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                                    Row(Modifier.align(Alignment.CenterVertically).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Bee(BeeRole.Guard, size = 26.dp)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("Propolis is sealed", fontWeight = FontWeight.Bold, maxLines = 1)
+                                    }
+                                    Spacer(Modifier.weight(1f))
+                                    Row {
+                                        TextButton(onClick = { showQr = !showQr }) { Text(if (showQr) "Hide QR" else "Show QR", maxLines = 1) }
+                                        TextButton(onClick = viewModel::resetEnrollment) { Text("Reset", maxLines = 1) }
+                                    }
                                 }
                                 if (showQr) {
                                     Image(
@@ -158,20 +165,31 @@ fun PropolisScreen(onBack: () -> Unit, viewModel: PropolisViewModel = koinViewMo
 @Composable
 private fun DemoCodeCard(code: String) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Demo Apiary helper", fontWeight = FontWeight.Bold)
-                Text(
-                    "For demo hives only, the current code is shown so you can try Propolis without a phone.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
+        BoxWithConstraints {
+            val stacked = maxWidth < 330.dp
+            val text = @Composable { textModifier: Modifier ->
+                Column(textModifier) {
+                    Text("Demo Apiary helper", fontWeight = FontWeight.Bold)
+                    Text(
+                        "For demo hives only, the current code is shown so you can try Propolis without a phone.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
-            Text(
-                code.chunked(3).joinToString(" "),
-                fontSize = 26.sp,
-                fontWeight = FontWeight.Black,
-                fontFamily = FontFamily.Monospace,
-            )
+            val digits = @Composable {
+                Text(code.chunked(3).joinToString(" "), fontSize = 26.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Monospace, maxLines = 1)
+            }
+            if (stacked) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    text(Modifier)
+                    digits()
+                }
+            } else {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    text(Modifier.weight(1f).padding(end = 12.dp))
+                    digits()
+                }
+            }
         }
     }
 }
@@ -208,30 +226,45 @@ private fun SealCard(
                     .background(MaterialTheme.colorScheme.surfaceVariant).padding(8.dp),
             )
             when (seal.status) {
-                SealStatus.Waiting -> Row(verticalAlignment = Alignment.CenterVertically) {
+                SealStatus.Waiting -> BoxWithConstraints {
                     val ready = enrolled && code.length == 6
-                    OutlinedTextField(
-                        code,
-                        {
-                            code = it.filter(Char::isDigit).take(6)
-                            onCodeChange()
-                        },
-                        label = { Text(if (enrolled) "6-digit code" else "Set up Propolis first") },
-                        enabled = enrolled,
-                        singleLine = true,
-                        isError = rejected,
-                        supportingText = if (rejected) {
-                            { Text("Not accepted. Use the current code; each works once.") }
-                        } else {
-                            null
-                        },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { if (ready) onApprove(code) }),
-                        modifier = Modifier.weight(1f).widthIn(max = 220.dp),
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Button(enabled = ready, onClick = { onApprove(code) }) { Text("Approve", maxLines = 1) }
-                    TextButton(onClick = onDismiss) { Text("Dismiss", maxLines = 1) }
+                    val field = @Composable { fieldModifier: Modifier ->
+                        OutlinedTextField(
+                            code,
+                            {
+                                code = it.filter(Char::isDigit).take(6)
+                                onCodeChange()
+                            },
+                            label = { Text(if (enrolled) "6-digit code" else "Set up Propolis first", maxLines = 1) },
+                            enabled = enrolled,
+                            singleLine = true,
+                            isError = rejected,
+                            supportingText = if (rejected) {
+                                { Text("Not accepted. Use the current code; each works once.") }
+                            } else {
+                                null
+                            },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { if (ready) onApprove(code) }),
+                            modifier = fieldModifier,
+                        )
+                    }
+                    val buttons = @Composable {
+                        Button(enabled = ready, onClick = { onApprove(code) }) { Text("Approve", maxLines = 1) }
+                        TextButton(onClick = onDismiss) { Text("Dismiss", maxLines = 1) }
+                    }
+                    if (maxWidth < 380.dp) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            field(Modifier.fillMaxWidth())
+                            Row(verticalAlignment = Alignment.CenterVertically) { buttons() }
+                        }
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            field(Modifier.weight(1f).widthIn(max = 220.dp))
+                            Spacer(Modifier.width(10.dp))
+                            buttons()
+                        }
+                    }
                 }
                 SealStatus.Running -> Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
