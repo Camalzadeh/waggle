@@ -1,8 +1,6 @@
-@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-
 package com.jamalzadeh.waggle.ui.screen.guide
 
-import androidx.compose.ui.backhandler.BackHandler
+import com.jamalzadeh.waggle.ui.common.SystemBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -168,7 +166,7 @@ fun FieldGuideScreen(onBack: () -> Unit) {
         // Drawn over the top bar too, so the whole screen dims behind the card.
         if (!wide) {
             // Back closes the open card first, like a dialog, before leaving the guide.
-            BackHandler(enabled = selected != null) { selectedId = null }
+            SystemBackHandler(enabled = selected != null) { selectedId = null }
             FloatingDetail(
                 selected = selected,
                 origin = origin,
