@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -39,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,7 +62,7 @@ fun PropolisScreen(onBack: () -> Unit, viewModel: PropolisViewModel = koinViewMo
     val enrollment by viewModel.enrollment.collectAsState()
     val seals by viewModel.seals.collectAsState()
     val demoCode by viewModel.demoCode.collectAsState()
-    val message by viewModel.message.collectAsState()
+    val rejected by viewModel.rejected.collectAsState()
     var showQr by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
@@ -69,7 +72,7 @@ fun PropolisScreen(onBack: () -> Unit, viewModel: PropolisViewModel = koinViewMo
             topBar = { WaggleTopBar("Propolis", "Changes wait here for your code", onBack) },
         ) { padding ->
             LazyColumn(
-                Modifier.padding(padding).fillMaxSize().wrapContentWidth().widthIn(max = 880.dp).padding(horizontal = 20.dp),
+                Modifier.padding(padding).imePadding().fillMaxSize().wrapContentWidth().widthIn(max = 880.dp).padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
@@ -127,9 +130,6 @@ fun PropolisScreen(onBack: () -> Unit, viewModel: PropolisViewModel = koinViewMo
                 if (enrollment != null && demoCode != null && demoWaiting) {
                     item { DemoCodeCard(demoCode.orEmpty()) }
                 }
-                message?.let { text ->
-                    item { Text(text, color = MaterialTheme.colorScheme.error) }
-                }
                 val visible = seals.filter { it.status != SealStatus.Dismissed }.reversed()
                 if (visible.isEmpty()) {
                     item {
@@ -144,6 +144,8 @@ fun PropolisScreen(onBack: () -> Unit, viewModel: PropolisViewModel = koinViewMo
                     SealCard(
                         seal = seal,
                         enrolled = enrollment != null,
+                        rejected = rejected == seal.key,
+                        onCodeChange = viewModel::clearRejection,
                         onApprove = { viewModel.approve(seal.key, it) },
                         onDismiss = { viewModel.dismiss(seal.key) },
                     )
@@ -175,7 +177,14 @@ private fun DemoCodeCard(code: String) {
 }
 
 @Composable
-private fun SealCard(seal: Seal, enrolled: Boolean, onApprove: (String) -> Unit, onDismiss: () -> Unit) {
+private fun SealCard(
+    seal: Seal,
+    enrolled: Boolean,
+    rejected: Boolean,
+    onCodeChange: () -> Unit,
+    onApprove: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var code by remember(seal.key) { mutableStateOf("") }
     val tint = when (seal.status) {
         SealStatus.Done -> HiveColors.Clover
@@ -200,18 +209,29 @@ private fun SealCard(seal: Seal, enrolled: Boolean, onApprove: (String) -> Unit,
             )
             when (seal.status) {
                 SealStatus.Waiting -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    val ready = enrolled && code.length == 6
                     OutlinedTextField(
                         code,
-                        { code = it.filter(Char::isDigit).take(6) },
+                        {
+                            code = it.filter(Char::isDigit).take(6)
+                            onCodeChange()
+                        },
                         label = { Text(if (enrolled) "6-digit code" else "Set up Propolis first") },
                         enabled = enrolled,
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        modifier = Modifier.widthIn(max = 180.dp),
+                        isError = rejected,
+                        supportingText = if (rejected) {
+                            { Text("Not accepted. Use the current code; each works once.") }
+                        } else {
+                            null
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { if (ready) onApprove(code) }),
+                        modifier = Modifier.weight(1f).widthIn(max = 220.dp),
                     )
                     Spacer(Modifier.width(10.dp))
-                    Button(enabled = enrolled && code.length == 6, onClick = { onApprove(code) }) { Text("Approve") }
-                    TextButton(onClick = onDismiss) { Text("Dismiss") }
+                    Button(enabled = ready, onClick = { onApprove(code) }) { Text("Approve", maxLines = 1) }
+                    TextButton(onClick = onDismiss) { Text("Dismiss", maxLines = 1) }
                 }
                 SealStatus.Running -> Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)

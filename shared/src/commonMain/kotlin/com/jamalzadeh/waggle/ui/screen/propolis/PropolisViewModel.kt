@@ -34,8 +34,9 @@ class PropolisViewModel(
     /** Live code for Demo Apiary seals, so visitors can try Propolis without a phone. */
     val demoCode: StateFlow<String?> = _demoCode.asStateFlow()
 
-    private val _message = MutableStateFlow<String?>(null)
-    val message: StateFlow<String?> = _message.asStateFlow()
+    private val _rejected = MutableStateFlow<Long?>(null)
+    /** The seal whose last code was refused, so its card can say so. */
+    val rejected: StateFlow<Long?> = _rejected.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -55,14 +56,14 @@ class PropolisViewModel(
     fun approve(key: Long, code: String) {
         viewModelScope.launch {
             val accepted = apiary.approveSeal(key, code.filter { it.isDigit() })
-            _message.value = if (accepted) null else "That code was not accepted. Use the current code; each code works once."
+            _rejected.value = if (accepted) null else key
         }
     }
 
     fun dismiss(key: Long) = apiary.dismissSeal(key)
 
-    fun clearMessage() {
-        _message.value = null
+    fun clearRejection() {
+        _rejected.value = null
     }
 
     private fun uriFor(secret: String) = TotpEnrollment.otpauthUri(Base32.decode(secret), account = "beekeeper")
