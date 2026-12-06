@@ -76,7 +76,11 @@ class DemoHive(val scenario: DemoScenario = DemoScenario.WebIncident) : Hive {
         // A real SSH round trip takes a moment; this keeps the forager flights visible.
         delay(ROUND_TRIP_MILLIS)
         val output = if (scenario == DemoScenario.WebIncident) respond(command) else scenario.respond(command)
-        return CommandResult(exitCode = if (output == null) 127 else 0, stdout = output ?: "", stderr = if (output == null) "demo: no recording for this command" else "")
+        return when {
+            output == null -> CommandResult(exitCode = 127, stdout = "", stderr = "demo: no recording for this command")
+            output.startsWith("Failed to ") -> CommandResult(exitCode = 5, stdout = "", stderr = output)
+            else -> CommandResult(exitCode = 0, stdout = output, stderr = "")
+        }
     }
 
     private fun respond(command: String): String? = when {
@@ -84,14 +88,18 @@ class DemoHive(val scenario: DemoScenario = DemoScenario.WebIncident) : Hive {
         command.startsWith("du -xh") && "'/var/log'" in command -> DU_VAR_LOG
         command.startsWith("du -xh") && "'/var'" in command -> DU_VAR
         command.startsWith("du -xh") -> DU_ROOT
-        command == "free -m" -> FREE
-        command.startsWith("ps -eo") -> PS
+        command == "free -m" -> free()
+        command.startsWith("ps -eo") -> ps()
         command.startsWith("systemctl list-units --state=failed") ->
             if (nginxRestarted) "0 loaded units listed." else FAILED_UNITS
         command.startsWith("systemctl status 'nginx") -> if (nginxRestarted) NGINX_OK else NGINX_STATUS
         command.startsWith("systemctl status 'apache2") ->
             if (apacheStopped) "○ apache2.service - The Apache HTTP Server\n     Active: inactive (dead)" else APACHE_STATUS
-        command.startsWith("systemctl status") -> "Unit could not be found."
+        command.startsWith("systemctl status") -> {
+            val unit = command.substringAfter("'", "").substringBefore("'").removeSuffix(".service")
+            if (unit in KNOWN_UNITS) "● $unit.service\n     Active: active (running) since Sat 2026-12-06 08:01:55 UTC; 2h 14min ago"
+            else "Unit $unit.service could not be found."
+        }
         command.startsWith("journalctl -u 'nginx") -> NGINX_STATUS.substringAfter("\n\n")
         command.startsWith("journalctl -u 'php") -> PHP_LOGS
         command.startsWith("journalctl -u") -> "-- No entries --"
@@ -121,15 +129,40 @@ class DemoHive(val scenario: DemoScenario = DemoScenario.WebIncident) : Hive {
             redisStarted = true
             "redis"
         }
-        command.contains("systemctl restart") || command.contains("systemctl stop") -> ""
+        command.contains("systemctl restart") || command.contains("systemctl stop") -> {
+            // Like a real server: only units that exist on web-01 can be restarted or stopped.
+            val unit = command.substringAfter("'", "").substringBefore("'")
+            if (unit.removeSuffix(".service") in KNOWN_UNITS) "" else "Failed to ${if ("systemctl stop" in command) "stop" else "restart"} $unit: Unit $unit not found."
+        }
         command.contains("apt-get clean") -> ""
         else -> null
+    }
+
+    /** The process list the foragers see follows the fixes, just like the honeycomb does. */
+    private fun ps(): String {
+        val healed = apacheStopped && nginxRestarted
+        val lines = PS.lines()
+            .filterNot { apacheStopped && it.endsWith("apache2") }
+            .map { if (healed && it.endsWith("php-fpm8.3")) it.replace("87.5", "14.5") else it }
+        val shown = if (nginxRestarted) lines.dropLast(1) + "   2301 www-data  2.2  0.4    00:01:12 nginx" + lines.last() else lines
+        return shown.joinToString("\n")
+    }
+
+    private fun free(): String {
+        val freed = (if (apacheStopped) 880 else 0) - (if (redisStarted) 185 else 0)
+        val swapUsed = if (apacheStopped && nginxRestarted) 292 else 732
+        return """
+                           total        used        free      shared  buff/cache   available
+            Mem:            3906        ${3320 - freed}         ${112 + freed}          88         474         ${585 + freed}
+            Swap:            976         $swapUsed         ${976 - swapUsed}
+        """.trimIndent()
     }
 
     override fun close() = Unit
 
     private companion object {
         const val ROUND_TRIP_MILLIS = 1_400L
+        val KNOWN_UNITS = setOf("nginx", "apache2", "php8.3-fpm", "mysql", "docker", "ssh", "cron")
         val DF_BEFORE = """
             Filesystem      Size  Used Avail Use% Mounted on
             /dev/sda1        40G   36G  3.6G  91% /
@@ -160,11 +193,6 @@ class DemoHive(val scenario: DemoScenario = DemoScenario.WebIncident) : Hive {
             1.1G	/var/log/nginx
             390M	/var/log/apache2
             52M	/var/log/mysql
-        """.trimIndent()
-        val FREE = """
-                           total        used        free      shared  buff/cache   available
-            Mem:            3906        3320         112          88         474         585
-            Swap:            976         732         244
         """.trimIndent()
         val PS = """
                 PID USER     %CPU %MEM     ELAPSED COMMAND
