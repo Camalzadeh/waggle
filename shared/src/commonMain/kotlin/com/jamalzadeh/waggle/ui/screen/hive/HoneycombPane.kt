@@ -1,6 +1,7 @@
 package com.jamalzadeh.waggle.ui.screen.hive
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -63,7 +64,7 @@ fun HoneycombPane(hive: HiveState, modifier: Modifier = Modifier) {
             snapshot != null -> {
                 VitalityHeader(hive, snapshot)
                 val cells = HealthAssessment.cells(snapshot)
-                HoneycombGrid(count = cells.size, cellSize = 132.dp) { index ->
+                HoneycombGrid(count = cells.size, cellSize = 160.dp, minCellSize = 108.dp) { index ->
                     val cell = cells[index]
                     HoneyCell(
                         fill = cell.fill.toFloat(),
@@ -111,9 +112,11 @@ fun HoneycombPane(hive: HiveState, modifier: Modifier = Modifier) {
 @Composable
 private fun VitalityHeader(hive: HiveState, snapshot: HiveSnapshot) {
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            VitalityRing(score = hive.vitality ?: 0, size = 104.dp)
-            Spacer(Modifier.width(18.dp))
+        BoxWithConstraints {
+        val tight = maxWidth < 380.dp
+        Row(Modifier.padding(if (tight) 12.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            VitalityRing(score = hive.vitality ?: 0, size = if (tight) 80.dp else 104.dp)
+            Spacer(Modifier.width(if (tight) 12.dp else 18.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Colony Vitality", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -126,11 +129,12 @@ private fun VitalityHeader(hive: HiveState, snapshot: HiveSnapshot) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    "Days in bloom: ${snapshot.uptimeSeconds / 86_400} · ${snapshot.cpuCores} cores",
+                    "Days in bloom: ${snapshot.uptimeSeconds / 86_400} · ${snapshot.cpuCores} cores",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
         }
     }
 }
