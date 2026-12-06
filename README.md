@@ -82,6 +82,7 @@ No server and no API key are needed. Waggle ships with a **Demo Apiary** of thre
 | **db-01** | A calm, healthy database server. |
 | **ci-runner** | A CI runner working hard on builds. |
 
+0. **Meet Scout.** On first launch a forager bee flies in and gives a 30-second tour: it lights up each part of the Apiary in turn. Tap anywhere to go on, or *Skip*. Replay it any time from **Beekeeper's Kit**.
 1. **Open the Apiary.** Each hexagon is a hive filled with honey up to its **Colony Vitality** (0–100). web-01 is red and pulsing.
 2. **Tap any ⓘ.** Every bee name has a card that explains what it means in a real hive and what it means on your server.
 3. **Open web-01.** The **Honeycomb** shows seven cells: Nectar Flow (CPU), Honey Stores (memory), Comb Space (disk), Hive Buzz (load), Spare Comb (swap), Sick Bees (failed units) and Brood Frames (containers). Tap a cell to read about it. Below are the Busiest Workers (top processes) and the Sick Bees list.
@@ -91,7 +92,7 @@ No server and no API key are needed. Waggle ships with a **Demo Apiary** of thre
    - older tool output is **capped** (summarised) when the planner says it pays off;
    - Guard Bee finds the cause: Apache grabbed port 80 after an unattended upgrade, so nginx cannot start.
 5. **Approve a fix with Propolis.** Guard Bee proposed fixes, so the 🔒 icon shows a badge. Open it, tap **Set up Propolis** and scan the QR code with Google Authenticator. For demo hives only, a helper card also shows the current code, so a phone is optional. Approve **Stop service: apache2.service**, then **Restart service: nginx.service** (the keyboard's ✓ key approves too). Approve the journal and Redis seals as well, then go back to web-01: Sick Bees drops to 0, every cell turns green and the vitality climbs from 29 to 100.
-6. **Open the Field Guide** (📖) to see every name in one place, including the eleven forager bees.
+6. **Open the Field Guide** (📖). Every name is a cell in one honeycomb, colored by section (The Hive, The Comb, The Guard, Beekeeping). Search it, filter by section, tap a cell to see what it means in the hive and on your server, and swipe through the cards.
 7. **Optional:** add a free Groq key in **Beekeeper's Kit** (⚙) and ask your own questions. Guard Bee now investigates live, also on the demo hives.
 
 > Without a key, Guard Bee replays a recorded investigation of web-01 so the full flow can be seen offline. The banner on the Apiary always says which brain is in use.
@@ -107,9 +108,10 @@ No server and no API key are needed. Waggle ships with a **Demo Apiary** of thre
 | 📦 | **Capping** | Survival-discounted fold planner (see [research](#when-to-summarise-the-research-inside-guard-bee)) decides when to summarise the guard history and the agent's own context. |
 | 🔒 | **Propolis approvals** | RFC 6238 TOTP with replay protection. Five safe actions: restart or stop a service, start a container, shrink the journal, clean the APT cache. |
 | 🔑 | **MFA logins** | Servers that ask for a Google Authenticator code at SSH login (PAM) work: Waggle shows the server's own prompt. |
-| 💃 | **Waggle Dance** | Telegram alerts when a hive's vitality falls below 55, and an all-clear when it is back above 70. |
-| 📖 | **Field Guide** | Every bee name, in the hive and on your server. Also reachable from each ⓘ badge. |
-| 🌗 | **Adaptive layout** | Two panes on wide screens, tabs on phones. Dark "Night Hive" theme with custom Canvas-drawn bees and honey. |
+| 💃 | **Waggle Dance** | Telegram alerts when a hive's vitality falls below 55, and an all-clear when it is back above 70. **Find my chat** fills in the chat id for you after you message your bot. |
+| 📖 | **Field Guide** | An interactive honeycomb of every bee name, with search, sections and flip-through cards. Also reachable from each ⓘ badge. |
+| 🧭 | **Scout's tour** | A game-style first-run tour: a bee flies to each part of the Apiary under a spotlight and explains it. Replay it from the Kit. |
+| 🌗 | **Adaptive layout** | From a 320 dp phone to a 4K desktop: honeycombs reflow their columns, wide screens get two panes, phones get tabs. Checked by rendering every screen at nine window sizes. Dark "Night Hive" theme with Canvas-drawn bees and honey. |
 
 <p align="center">
   <img src="docs/honey.gif" width="420" alt="Honey cells filling" />
@@ -172,6 +174,16 @@ No server and no API key are needed. Waggle ships with a **Demo Apiary** of thre
 | **Honeycomb + Guard Bee** | **Beekeeper's Kit** |
 | <img src="docs/screenshots/hive-desktop.png" width="440" /> | <img src="docs/screenshots/kit-desktop.png" width="440" /> |
 
+**Field Guide on desktop**
+
+<img src="docs/screenshots/guide-desktop.png" width="880" />
+
+**First launch: Scout's tour**
+
+| Welcome | Spotlight on a hive |
+|---|---|
+| <img src="docs/screenshots/tour-welcome-phone.png" width="200" /> | <img src="docs/screenshots/tour-hive-phone.png" width="200" /> |
+
 **Android**
 
 | Apiary | Honeycomb | Guard Bee | Propolis | Field Guide |
@@ -219,6 +231,7 @@ Guard Bee works with any of three providers. Pick one in **Beekeeper's Kit**:
 
 - Model names are editable, so retired models can be swapped without an update.
 - Keys are stored only in the device's app preferences and sent only to the provider you choose. No key is built into the app.
+- Free tiers limit calls per minute. When the provider answers 429 with a short wait, Waggle waits and sends the call again, so an investigation still ends with an answer.
 - Without a key, everything except free-form questions still works: monitoring, the Demo Apiary, the recorded investigation, Propolis and Telegram.
 
 ## When to Summarise: the research inside Guard Bee
@@ -285,14 +298,15 @@ flowchart LR
 
 | Module / source set | Kotlin lines (no blanks, comments or imports) | What lives there |
 |---|---:|---|
-| `shared/commonMain` | **5,424** | Everything: UI, navigation, view models, agent, guard, fold planner, TOTP, parsers, AI clients |
+| `shared/commonMain` | **6,669** | Everything: UI, navigation, view models, agent, guard, fold planner, TOTP, parsers, AI clients |
 | `shared/jvmCommonMain` | 117 | JSch SSH client, OkHttp engine and secure random, shared by Android and Desktop |
+| `shared/androidMain`, `shared/jvmMain` | 2 + 2 | The system back button (Android's own handler; a no-op on desktop) |
 | `androidApp` | 18 | `Application` + `Activity` |
 | `desktopApp` | 15 | `main()` + window |
 
-**97% of the app's Kotlin lives in `commonMain`.** No feature is implemented twice. The only per-platform code is the entry points; Android and Desktop share the JVM pieces through a custom `jvmCommonMain` source set.
+**97% of the app's Kotlin lives in `commonMain`.** No feature is implemented twice. The only per-platform code is the entry points and the back button; Android and Desktop share the JVM pieces through a custom `jvmCommonMain` source set.
 
-Inside `commonMain`, the code follows the official KMP template layout: `domain` holds pure Kotlin with no UI or network, `data` implements it, and `ui` follows MVVM with Koin. The domain layer is covered by 53 tests in `commonTest`.
+Inside `commonMain`, the code follows the official KMP template layout: `domain` holds pure Kotlin with no UI or network, `data` implements it, and `ui` follows MVVM with Koin. The domain layer is covered by 72 tests in `commonTest`.
 
 **Why not an agent framework?** The fold planner needs full control over exactly what is in the model's context on every call. The agent loop ([`GuardBeeAgent.kt`](shared/src/commonMain/kotlin/com/jamalzadeh/waggle/domain/agent/GuardBeeAgent.kt)) is a small, readable loop over a provider-neutral `LlmClient`. Gemini function calling and OpenAI-style tool calls plug in behind the same interface.
 
@@ -326,7 +340,7 @@ cd waggle
 # Android: install on a connected device or emulator
 ./gradlew :androidApp:installDebug
 
-# Tests (52 in commonTest)
+# Tests (72 in commonTest)
 ./gradlew :shared:jvmTest
 ```
 
@@ -336,6 +350,11 @@ Extra tasks used to produce this README:
 ./gradlew :desktopApp:test -Phives=true            # real SSH + MFA login against docker/compose.yml
 ./gradlew :desktopApp:test -Pshots=<folder>        # render every screen to PNG
 ./gradlew :desktopApp:test -Pframes=<folder>       # render animation frames for the GIFs
+./gradlew :desktopApp:test -Psizes=<folder>        # render every screen at nine window sizes
+./gradlew :desktopApp:test --tests '*LiveChecks*' -Penv=<path to .env>
+#   real services, with keys read from your own .env (never committed):
+#   Guard Bee on Groq, Waggle Dance on Telegram, and optionally a real server
+#   (-Plive.host/-Plive.user/-Plive.key) or an MFA login (-Pmfa.port)
 ```
 
 To publish a release, push a tag: `git tag v1.0.1 && git push origin v1.0.1`. The workflow builds all four installers with that version and attaches them to the release.
