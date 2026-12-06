@@ -18,15 +18,22 @@ dependencies {
     testImplementation(libs.androidx.lifecycle.runtimeCompose)
     testImplementation(libs.multiplatform.settings)
     testImplementation(libs.multiplatform.settings.test)
+    testImplementation(libs.ktor.client.core)
 }
 
 // README screenshots: ./gradlew :desktopApp:test -Pshots=<folder>
 // Docker test hives:   ./gradlew :desktopApp:test -Phives=true
+// Real services:       ./gradlew :desktopApp:test --tests '*LiveChecks*' -Penv=<.env> [-Plive.host=... -Plive.user=... -Plive.key=...]
 tasks.test {
     systemProperty("waggle.shots", findProperty("shots")?.toString().orEmpty())
     systemProperty("waggle.hives", findProperty("hives")?.toString().orEmpty())
     systemProperty("waggle.icons", findProperty("icons")?.toString().orEmpty())
     systemProperty("waggle.frames", findProperty("frames")?.toString().orEmpty())
+    systemProperty("waggle.env", findProperty("env")?.toString().orEmpty())
+    systemProperty("waggle.live.host", findProperty("live.host")?.toString().orEmpty())
+    systemProperty("waggle.live.port", findProperty("live.port")?.toString().orEmpty())
+    systemProperty("waggle.live.user", findProperty("live.user")?.toString().orEmpty())
+    systemProperty("waggle.live.key", findProperty("live.key")?.toString().orEmpty())
     testLogging { showStandardStreams = true }
     outputs.upToDateWhen { false }
 }
