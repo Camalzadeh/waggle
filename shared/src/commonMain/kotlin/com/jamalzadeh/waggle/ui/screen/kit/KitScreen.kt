@@ -89,6 +89,10 @@ fun KitScreen(onBack: () -> Unit, viewModel: KitViewModel = koinViewModel()) {
                             "Survival-Discounted Fold Timing for Multi-Turn LLM Guardrails. doi:10.5281/zenodo.24845443",
                         style = MaterialTheme.typography.bodySmall,
                     )
+                    OutlinedButton(onClick = {
+                        viewModel.replayTour()
+                        onBack()
+                    }) { Text("Replay Scout's tour", maxLines = 1) }
                 }
                 Spacer(Modifier.height(24.dp))
             }

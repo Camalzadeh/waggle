@@ -25,6 +25,8 @@ class KitViewModel(
     private val _telegramStatus = MutableStateFlow<String?>(null)
     val telegramStatus: StateFlow<String?> = _telegramStatus.asStateFlow()
 
+    fun replayTour() = settings.setTourSeen(false)
+
     fun selectProvider(provider: AiProvider) = settings.selectProvider(provider)
 
     fun saveAi(value: AiSettings) = settings.updateAi(value)
