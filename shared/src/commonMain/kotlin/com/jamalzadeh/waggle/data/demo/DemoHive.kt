@@ -2,6 +2,7 @@ package com.jamalzadeh.waggle.data.demo
 
 import com.jamalzadeh.waggle.domain.hive.CommandResult
 import com.jamalzadeh.waggle.domain.hive.Hive
+import com.jamalzadeh.waggle.domain.inspection.InspectionScript
 import com.jamalzadeh.waggle.domain.monitor.HiveSnapshot
 import com.jamalzadeh.waggle.domain.monitor.SnapshotParser
 import kotlin.math.PI
@@ -75,7 +76,12 @@ class DemoHive(val scenario: DemoScenario = DemoScenario.WebIncident) : Hive {
     override suspend fun run(command: String): CommandResult {
         // A real SSH round trip takes a moment; this keeps the forager flights visible.
         delay(ROUND_TRIP_MILLIS)
-        val output = if (scenario == DemoScenario.WebIncident) respond(command) else scenario.respond(command)
+        val output = when {
+            command.startsWith(InspectionScript.FIRST_LINE) ->
+                DemoInspection.output(scenario, shopUp = nginxRestarted, redisUp = redisStarted, now = Clock.System.now().epochSeconds)
+            scenario == DemoScenario.WebIncident -> respond(command)
+            else -> scenario.respond(command)
+        }
         return when {
             output == null -> CommandResult(exitCode = 127, stdout = "", stderr = "demo: no recording for this command")
             output.startsWith("Failed to ") -> CommandResult(exitCode = 5, stdout = "", stderr = output)

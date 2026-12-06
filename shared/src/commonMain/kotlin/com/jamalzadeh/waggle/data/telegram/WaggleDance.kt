@@ -2,6 +2,8 @@ package com.jamalzadeh.waggle.data.telegram
 
 import com.jamalzadeh.waggle.data.apiary.Apiary
 import com.jamalzadeh.waggle.data.apiary.HiveState
+import com.jamalzadeh.waggle.data.apiary.HiveStatus
+import com.jamalzadeh.waggle.domain.inspection.InspectionDigest
 import com.jamalzadeh.waggle.data.settings.TelegramSettings
 import com.jamalzadeh.waggle.data.settings.WaggleSettings
 import com.jamalzadeh.waggle.domain.monitor.HealthAssessment
@@ -15,6 +17,8 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,6 +52,37 @@ class WaggleDance(
         scope.launch {
             apiary.hives.collect { hives -> hives.forEach { inspect(it) } }
         }
+        scope.launch {
+            while (isActive) {
+                sendDailyReportIfDue()
+                delay(60_000)
+            }
+        }
+    }
+
+    /** Runs a Hive Inspection and sends it to Telegram, like the daily report of a server. */
+    suspend fun sendInspection(hiveId: String): Result<Unit> {
+        val config = settings.telegram.value
+        if (!config.isConfigured) return Result.failure(IllegalStateException("Set up Waggle Dance in the Beekeeper's Kit first."))
+        val hive = apiary.state(hiveId) ?: return Result.failure(IllegalStateException("Unknown hive."))
+        val report = apiary.inspect(hiveId).getOrElse { return Result.failure(it) }
+        return send(config, InspectionDigest.telegram(hive.name, hive.vitality, hive.snapshot, report)).also { result ->
+            _log.update {
+                (it + DanceLogEntry(hive.name, "Hive Inspection", result.isSuccess, Clock.System.now().toEpochMilliseconds())).takeLast(50)
+            }
+        }
+    }
+
+    /** Once a day at the chosen hour: one report per connected server (demo hives are left out). */
+    private suspend fun sendDailyReportIfDue() {
+        val config = settings.telegram.value
+        if (!config.isConfigured || config.dailyHour !in 0..23 || localHour() != config.dailyHour) return
+        val today = localDate()
+        if (settings.lastDailyReport == today) return
+        val live = apiary.hives.value.filter { !it.isDemo && it.status == HiveStatus.Live }
+        if (live.isEmpty()) return
+        settings.lastDailyReport = today
+        live.forEach { sendInspection(it.id) }
     }
 
     suspend fun sendTest(config: TelegramSettings = settings.telegram.value): Result<Unit> =

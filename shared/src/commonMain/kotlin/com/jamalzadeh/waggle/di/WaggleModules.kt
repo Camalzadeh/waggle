@@ -44,7 +44,7 @@ val dataModule = module {
 
 val uiModule = module {
     viewModel { ApiaryViewModel(get(), get()) }
-    viewModel { params -> HiveViewModel(params.get(), get(), get()) }
+    viewModel { params -> HiveViewModel(params.get(), get(), get(), get()) }
     viewModel { PropolisViewModel(get(), get()) }
     viewModel { KitViewModel(get(), get()) }
 }

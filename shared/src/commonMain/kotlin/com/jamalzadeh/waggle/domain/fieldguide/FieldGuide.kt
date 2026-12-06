@@ -141,10 +141,39 @@ object FieldGuide {
         onYourServer = "Three recorded servers that work offline with no account, so you can try everything first.",
     )
 
+    val Inspection = GuideEntry(
+        id = "inspection",
+        name = "Hive Inspection",
+        inTheHive = "Once in a while a beekeeper opens the hive and checks every frame, not just the entrance.",
+        onYourServer = "A wider, slower check than the live Honeycomb: your websites, running containers, " +
+            "security and backups, in one read-only SSH call. Send it to Telegram as a daily report.",
+    )
+    val FlowerPatrol = GuideEntry(
+        id = "flower-patrol",
+        name = "Flower Patrol",
+        inTheHive = "Foragers visit the same flowers every day and notice when one stops giving nectar.",
+        onYourServer = "Your websites, checked from the server itself with curl: the HTTP status, how fast it " +
+            "answered, and how many days the TLS certificate has left. Under 14 days is a warning.",
+    )
+    val NightWatch = GuideEntry(
+        id = "night-watch",
+        name = "Night Watch",
+        inTheHive = "Guard bees at the entrance count the robbers they turned away.",
+        onYourServer = "Failed SSH logins in the last 24 hours, IPs banned by fail2ban, waiting (security) " +
+            "updates and whether the server asks for a reboot.",
+    )
+    val HoneyReserve = GuideEntry(
+        id = "honey-reserve",
+        name = "Honey Reserve",
+        inTheHive = "The honey a colony keeps back for winter. A hive without a reserve does not survive a bad season.",
+        onYourServer = "Your backups: the newest file in the backup folder you choose, how old it is and how " +
+            "many copies there are. Older than 36 hours is a warning.",
+    )
+
     val all: List<GuideEntry> = listOf(
         Apiary, Hive, Vitality, NectarFlow, HoneyStores, CombSpace, HiveBuzz, SpareComb, SickBees, BroodFrames,
         BusiestWorkers, GuardBee, Foragers, RobberBee, ScentCheck, HiveMemory, Capping, Propolis, WaggleDance,
-        BeekeepersKit, DemoApiary,
+        BeekeepersKit, DemoApiary, Inspection, FlowerPatrol, NightWatch, HoneyReserve,
     )
 
     private val byId = all.associateBy { it.id }

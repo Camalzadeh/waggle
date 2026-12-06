@@ -14,4 +14,8 @@ data class HiveProfile(
     val port: Int = 22,
     val username: String,
     val authMethod: AuthMethod = AuthMethod.Password,
+    /** Websites the Hive Inspection checks from this server. */
+    val sites: List<String> = emptyList(),
+    /** A folder whose newest file the Hive Inspection reports as the latest backup. */
+    val backupFolder: String? = null,
 )

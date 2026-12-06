@@ -17,8 +17,9 @@ internal enum class GuideSection(val title: String, val about: String, val tint:
 // Unknown ids land in Beekeeping, so a new entry still shows up without touching this file.
 internal fun sectionOf(id: String): GuideSection = when (id) {
     "apiary", "hive", "vitality", "demo" -> GuideSection.Hive
-    "cpu", "memory", "disk", "load", "swap", "services", "containers", "processes" -> GuideSection.Comb
-    "guard-bee", "foragers", "robber", "scent-check", "hive-memory", "capping" -> GuideSection.Guard
+    "cpu", "memory", "disk", "load", "swap", "services", "containers", "processes",
+    "inspection", "flower-patrol", "honey-reserve" -> GuideSection.Comb
+    "guard-bee", "foragers", "robber", "scent-check", "hive-memory", "capping", "night-watch" -> GuideSection.Guard
     else -> GuideSection.Keeping
 }
 
@@ -26,10 +27,10 @@ internal fun sectionOf(id: String): GuideSection = when (id) {
 internal val guideEntries: List<GuideEntry> = FieldGuide.all.sortedBy { sectionOf(it.id).ordinal }
 
 internal fun roleFor(id: String): BeeRole = when (id) {
-    "guard-bee", "scent-check", "hive-memory", "propolis" -> BeeRole.Guard
+    "guard-bee", "scent-check", "hive-memory", "propolis", "night-watch" -> BeeRole.Guard
     "robber", "services" -> BeeRole.Robber
     "apiary", "hive", "vitality", "kit", "demo" -> BeeRole.Queen
-    "foragers", "cpu", "waggle-dance", "containers" -> BeeRole.Forager
+    "foragers", "cpu", "waggle-dance", "containers", "flower-patrol" -> BeeRole.Forager
     else -> BeeRole.Worker
 }
 

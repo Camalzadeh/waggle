@@ -30,6 +30,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -197,10 +198,11 @@ private fun DanceSection(
     var token by remember { mutableStateOf(telegram.botToken) }
     var chatId by remember { mutableStateOf(telegram.chatId) }
     var enabled by remember { mutableStateOf(telegram.enabled) }
+    var dailyHour by remember { mutableStateOf(telegram.dailyHour) }
     LaunchedEffect(foundChatId) {
         foundChatId?.let {
             chatId = it
-            onSave(TelegramSettings(token, it, enabled))
+            onSave(TelegramSettings(token, it, enabled, dailyHour))
         }
     }
     KitSection("Waggle Dance on Telegram", FieldGuide.WaggleDance.name, FieldGuide.WaggleDance.onYourServer) {
@@ -227,16 +229,46 @@ private fun DanceSection(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Switch(checked = enabled, onCheckedChange = {
                 enabled = it
-                onSave(TelegramSettings(token, chatId, it))
+                onSave(TelegramSettings(token, chatId, it, dailyHour))
             })
             Spacer(Modifier.width(8.dp))
             Text("Dance when a hive gets stressed", modifier = Modifier.weight(1f))
+        }
+        FlowRow(verticalArrangement = Arrangement.Center, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(checked = dailyHour >= 0, onCheckedChange = {
+                    dailyHour = if (it) 9 else -1
+                    onSave(TelegramSettings(token, chatId, enabled, dailyHour))
+                })
+                Spacer(Modifier.width(8.dp))
+                Text("Daily Hive Inspection report")
+            }
+            if (dailyHour >= 0) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = {
+                        dailyHour = (dailyHour + 23) % 24
+                        onSave(TelegramSettings(token, chatId, enabled, dailyHour))
+                    }) { Text("−") }
+                    Text("at ${dailyHour.toString().padStart(2, '0')}:00", fontWeight = FontWeight.Bold)
+                    TextButton(onClick = {
+                        dailyHour = (dailyHour + 1) % 24
+                        onSave(TelegramSettings(token, chatId, enabled, dailyHour))
+                    }) { Text("+") }
+                }
+            }
+        }
+        if (dailyHour >= 0) {
+            Text(
+                "Sent while Waggle is open, once a day, for every connected server (not the demo hives).",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             OutlinedButton(enabled = token.isNotBlank(), onClick = { onFindChat(token) }) { Text("Find my chat", maxLines = 1) }
             OutlinedButton(
                 enabled = token.isNotBlank() && chatId.isNotBlank(),
-                onClick = { onTest(TelegramSettings(token, chatId, enabled)) },
+                onClick = { onTest(TelegramSettings(token, chatId, enabled, dailyHour)) },
             ) { Text("Test dance", maxLines = 1) }
         }
         status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }

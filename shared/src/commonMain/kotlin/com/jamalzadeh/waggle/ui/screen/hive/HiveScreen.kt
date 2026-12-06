@@ -31,6 +31,8 @@ import com.jamalzadeh.waggle.ui.common.PropolisAction
 import com.jamalzadeh.waggle.ui.common.WaggleTopBar
 import com.jamalzadeh.waggle.ui.components.HoneycombBackground
 import com.jamalzadeh.waggle.ui.screen.apiary.ApiaryViewModel
+import com.jamalzadeh.waggle.data.settings.WaggleSettings
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -47,7 +49,10 @@ fun HiveScreen(
     val chat by viewModel.chat.collectAsState()
     val stats by viewModel.guardStats.collectAsState()
     val waiting by apiaryViewModel.waitingSeals.collectAsState()
+    val inspection by viewModel.inspection.collectAsState()
+    val telegram by koinInject<WaggleSettings>().telegram.collectAsState()
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var leftTab by rememberSaveable { mutableIntStateOf(0) }
     val current = hive ?: return
 
     Box(Modifier.fillMaxSize()) {
@@ -83,19 +88,43 @@ fun HiveScreen(
                         modifier = modifier,
                     )
                 }
+                val inspectionPane = @Composable { modifier: Modifier ->
+                    InspectionPane(
+                        hive = current,
+                        state = inspection,
+                        telegramReady = telegram.isConfigured,
+                        onInspect = viewModel::inspect,
+                        onSend = viewModel::sendToTelegram,
+                        onAddSite = viewModel::addSite,
+                        onRemoveSite = viewModel::removeSite,
+                        onBackupFolder = viewModel::setBackupFolder,
+                        modifier = modifier,
+                    )
+                }
                 if (maxWidth >= 900.dp) {
                     Row(Modifier.fillMaxSize()) {
-                        HoneycombPane(current, Modifier.weight(1.05f).fillMaxHeight())
+                        Column(Modifier.weight(1.05f).fillMaxHeight()) {
+                            TabRow(selectedTabIndex = leftTab, containerColor = Color.Transparent) {
+                                Tab(selected = leftTab == 0, onClick = { leftTab = 0 }, text = { Text("Honeycomb") })
+                                Tab(selected = leftTab == 1, onClick = { leftTab = 1 }, text = { Text("Inspection") })
+                            }
+                            if (leftTab == 0) HoneycombPane(current, Modifier.weight(1f)) else inspectionPane(Modifier.weight(1f))
+                        }
                         VerticalDivider()
                         guardPane(Modifier.weight(1f).fillMaxHeight())
                     }
                 } else {
                     Column(Modifier.fillMaxSize()) {
                         TabRow(selectedTabIndex = tab, containerColor = Color.Transparent) {
-                            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Honeycomb") })
-                            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Guard Bee") })
+                            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Honeycomb", maxLines = 1) })
+                            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Guard Bee", maxLines = 1) })
+                            Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("Inspection", maxLines = 1) })
                         }
-                        if (tab == 0) HoneycombPane(current, Modifier.weight(1f)) else guardPane(Modifier.weight(1f))
+                        when (tab) {
+                            0 -> HoneycombPane(current, Modifier.weight(1f))
+                            1 -> guardPane(Modifier.weight(1f))
+                            else -> inspectionPane(Modifier.weight(1f))
+                        }
                     }
                 }
             }

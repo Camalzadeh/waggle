@@ -1,5 +1,10 @@
 package com.jamalzadeh.waggle.data.apiary
 
+import com.jamalzadeh.waggle.data.demo.DemoInspection
+import com.jamalzadeh.waggle.domain.inspection.InspectionParser
+import com.jamalzadeh.waggle.domain.inspection.InspectionReport
+import com.jamalzadeh.waggle.domain.inspection.InspectionScript
+
 import com.jamalzadeh.waggle.data.demo.DemoHive
 import com.jamalzadeh.waggle.data.demo.DemoScenario
 import com.jamalzadeh.waggle.data.hive.SshHive
@@ -107,6 +112,24 @@ class Apiary(
     fun state(id: String): HiveState? = _hives.value.firstOrNull { it.id == id }
 
     fun addHive(profile: HiveProfile) = settings.saveHive(profile)
+
+    /** Saves the websites and backup folder the Hive Inspection should look at. */
+    fun updateInspection(id: String, sites: List<String>, backupFolder: String?) {
+        val profile = state(id)?.profile ?: return
+        settings.saveHive(profile.copy(sites = sites, backupFolder = backupFolder?.takeIf { it.isNotBlank() }))
+    }
+
+    /** Runs a Hive Inspection: one read-only SSH round trip for sites, containers, security and backups. */
+    suspend fun inspect(id: String): Result<InspectionReport> = runCatching {
+        val hive = connections[id] ?: error("Connect to this hive first.")
+        val state = state(id)
+        val scenario = state?.scenario
+        val sites = scenario?.let(DemoInspection::sites) ?: state?.profile?.sites.orEmpty()
+        val backup = scenario?.let(DemoInspection::backupFolder) ?: state?.profile?.backupFolder
+        val result = hive.run(InspectionScript.build(sites, backup))
+        if (result.stdout.isBlank()) error(result.stderr.ifBlank { "The server sent no answer." }.take(200))
+        InspectionParser.parse(result.stdout, sites, backup, Clock.System.now().epochSeconds)
+    }
 
     /** Removes a hive and forgets its host key, so a rebuilt server can be added again. */
     fun removeHive(id: String) {

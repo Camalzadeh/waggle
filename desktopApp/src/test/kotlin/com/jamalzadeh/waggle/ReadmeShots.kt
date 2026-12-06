@@ -40,6 +40,7 @@ import kotlin.test.Test
 class ReadmeShots {
 
     private val out: File? = System.getProperty("waggle.shots")?.takeIf { it.isNotBlank() }?.let(::File)
+    private val only = System.getProperty("waggle.shots.only").orEmpty().split(",").filter { it.isNotBlank() }
 
     private class ShotOwner : LifecycleOwner {
         override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
@@ -58,6 +59,7 @@ class ReadmeShots {
         tapDp: Offset? = null,
         content: @Composable () -> Unit,
     ) {
+        if (only.isNotEmpty() && name !in only) return
         val owner = ShotOwner()
         val width = (frame.width * frame.density).toInt()
         val height = (frame.height * frame.density).toInt()
@@ -102,7 +104,10 @@ class ReadmeShots {
             koin.get<BeeSessions>().forHive("demo-web").ask("Why is the website down?")
             shot("investigation", desktop, 9000) { App(HiveRoute("demo-web")) }
             // Phone layout: open the Guard Bee tab.
-            shot("investigation", phone, 1500, tapDp = Offset(309f, 89f)) { App(HiveRoute("demo-web")) }
+            shot("investigation", phone, 1500, tapDp = Offset(206f, 89f)) { App(HiveRoute("demo-web")) }
+            // The Hive Inspection: the third tab on a phone, the left pane's second tab on a desktop.
+            shot("inspection", phone, 4000, tapDp = Offset(343f, 89f)) { App(HiveRoute("demo-web")) }
+            shot("inspection", desktop, 4000, tapDp = Offset(553f, 89f)) { App(HiveRoute("demo-web")) }
 
             // Scout's tour: the welcome, then the spotlight on web-01 after one tap.
             koin.get<WaggleSettings>().setTourSeen(false)

@@ -30,7 +30,13 @@ data class AiSettings(
     val isConfigured: Boolean get() = apiKey.isNotBlank() || provider == AiProvider.OpenAiCompatible && baseUrl.isNotBlank()
 }
 
-data class TelegramSettings(val botToken: String = "", val chatId: String = "", val enabled: Boolean = false) {
+data class TelegramSettings(
+    val botToken: String = "",
+    val chatId: String = "",
+    val enabled: Boolean = false,
+    /** Hour of the day (0-23) for the daily Hive Inspection report, or -1 for none. */
+    val dailyHour: Int = -1,
+) {
     val isConfigured: Boolean get() = botToken.isNotBlank() && chatId.isNotBlank()
 }
 
@@ -74,8 +80,14 @@ class WaggleSettings(private val settings: Settings = Settings()) {
         settings.putString(KEY_TG_TOKEN, value.botToken)
         settings.putString(KEY_TG_CHAT, value.chatId)
         settings.putBoolean(KEY_TG_ENABLED, value.enabled)
+        settings.putInt(KEY_TG_DAILY, value.dailyHour)
         _telegram.value = value
     }
+
+    /** The date of the last daily report, so a restart never sends it twice. */
+    var lastDailyReport: String?
+        get() = settings.getStringOrNull(KEY_TG_DAILY_SENT)
+        set(value) = if (value == null) settings.remove(KEY_TG_DAILY_SENT) else settings.putString(KEY_TG_DAILY_SENT, value)
 
     fun saveHive(profile: HiveProfile) {
         val updated = _hives.value.filterNot { it.id == profile.id } + profile
@@ -127,6 +139,7 @@ class WaggleSettings(private val settings: Settings = Settings()) {
         botToken = settings.getString(KEY_TG_TOKEN, ""),
         chatId = settings.getString(KEY_TG_CHAT, ""),
         enabled = settings.getBoolean(KEY_TG_ENABLED, false),
+        dailyHour = settings.getInt(KEY_TG_DAILY, -1),
     )
 
     private fun loadHives(): List<HiveProfile> = settings.getStringOrNull(KEY_HIVES)
@@ -151,6 +164,8 @@ class WaggleSettings(private val settings: Settings = Settings()) {
         const val KEY_TG_TOKEN = "telegram.token"
         const val KEY_TG_CHAT = "telegram.chat"
         const val KEY_TG_ENABLED = "telegram.enabled"
+        const val KEY_TG_DAILY = "telegram.dailyHour"
+        const val KEY_TG_DAILY_SENT = "telegram.dailySent"
         const val KEY_HIVES = "hives"
         const val KEY_KNOWN_HOSTS = "knownHosts"
         const val KEY_PROPOLIS = "propolis.secret"
