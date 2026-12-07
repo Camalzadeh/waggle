@@ -459,13 +459,13 @@ flowchart LR
 
 | Module / source set | Kotlin lines (no blanks, comments or imports) | What lives there |
 |---|---:|---|
-| `shared/commonMain` | **8,013** | Everything: UI, navigation, view models, agent, guard, fold planner, TOTP, inspection, parsers, AI clients |
-| `shared/jvmCommonMain` | 146 | JSch SSH client, OkHttp engine, secure random and local time, shared by Android and Desktop |
-| `shared/androidMain`, `shared/jvmMain` | 3 + 3 | The system back button (Android's own handler; a no-op on desktop) |
-| `androidApp` | 20 | `Application` + `Activity` |
-| `desktopApp` | 16 | `main()` + window |
+| `shared/commonMain` | **8,508** | Everything: UI, navigation, view models, agent, guard, fold planner, TOTP, inspection, parsers, AI clients |
+| `shared/jvmCommonMain` | 162 | JSch SSH client, OkHttp engine, AES-GCM login vault, secure random and local time, shared by Android and Desktop |
+| `shared/androidMain`, `shared/jvmMain` | 16 + 22 | The system back button, and where the vault key lives (Android Keystore; a user-only key file on desktop) |
+| `androidApp` | 18 | `Application` + `Activity` |
+| `desktopApp` | 15 | `main()` + window |
 
-**97% of the app's Kotlin lives in `commonMain`.** No feature is implemented twice. The only per-platform code is the entry points and the back button; Android and Desktop share the JVM pieces through a custom `jvmCommonMain` source set.
+**97% of the app's Kotlin lives in `commonMain`.** No feature is implemented twice. The only per-platform code is the entry points, the back button and the vault key; Android and Desktop share the JVM pieces through a custom `jvmCommonMain` source set.
 
 Inside `commonMain`, the code follows the official KMP template layout: `domain` holds pure Kotlin with no UI or network, `data` implements it, and `ui` follows MVVM with Koin. The domain layer is covered by 104 tests in `commonTest` (plus 4 JVM tests for the login vault and chat history).
 
