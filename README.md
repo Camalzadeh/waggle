@@ -7,7 +7,8 @@
 <p align="center">
   <b>Watch your Linux servers like a beekeeper watches a hive.</b><br/>
   Agentless SSH monitoring, a guarded AI investigator and code-approved fixes.<br/>
-  One Kotlin Multiplatform codebase for Android, Windows, macOS and Linux.
+  One Kotlin Multiplatform codebase for Android, Windows, macOS and Linux.<br/>
+  <sub>📄 Research inside: <a href="https://doi.org/10.5281/zenodo.24845443"><i>When to Summarise: Survival-Discounted Fold Timing for Multi-Turn LLM Guardrails</i></a> (Zenodo preprint, <a href="#when-to-summarise-the-research-inside-guard-bee">how Waggle uses it</a>)</sub>
 </p>
 
 <p align="center">
@@ -16,12 +17,13 @@
   <img src="https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin Multiplatform" />
   <img src="https://img.shields.io/badge/Compose-Multiplatform-4285F4?logo=jetpackcompose&logoColor=white" alt="Compose Multiplatform" />
   <img src="https://img.shields.io/badge/platforms-Android%20%7C%20Windows%20%7C%20macOS%20%7C%20Linux-F5A623" alt="Platforms" />
+  <a href="https://doi.org/10.5281/zenodo.24845443"><img src="https://img.shields.io/badge/paper-When%20to%20Summarise-1a1208?labelColor=F5A623" alt="Research paper: When to Summarise" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license" /></a>
 </p>
 
 <p align="center">
-  <a href="docs/waggle-demo.mp4"><img src="docs/waggle-demo.gif" width="300" alt="Demo video: Guard Bee investigates web-01 with a real model, the fixes are approved in Propolis and the hive heals" /></a><br/>
-  <sub>▶ <a href="docs/waggle-demo.mp4">Demo video</a> (1:40, with captions) recorded on Android: a real Groq investigation, approval with a code, the hive heals, Hive Inspection, the Telegram report, and the conversation coming back after the app is closed.</sub>
+  <a href="docs/waggle-screencast.mp4"><img src="docs/waggle-screencast.jpg" width="720" alt="Play the narrated screencast: Guard Bee investigates web-01 with a real model, the fixes are approved in Propolis and the hive heals" /></a><br/>
+  <sub>▶ <a href="docs/waggle-screencast.mp4"><b>Watch the screencast</b></a> (3:33, English voice-over and captions): the apiary, a real Groq investigation, approval with a code, the hive healing, Hive Inspection, memory between launches, the <i>When to Summarise</i> research and the desktop app.</sub>
 </p>
 
 <p align="center">
