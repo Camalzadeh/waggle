@@ -107,8 +107,14 @@ class WaggleSettings(private val settings: Settings = Settings()) {
 
     fun setPropolisSecret(base32: String?) {
         if (base32 == null) settings.remove(KEY_PROPOLIS) else settings.putString(KEY_PROPOLIS, base32)
+        settings.remove(KEY_PROPOLIS_STEP)
         _propolisSecret.value = base32
     }
+
+    /** The time step of the last accepted Propolis code, so a used code stays used after a restart. */
+    var propolisLastStep: Long
+        get() = settings.getLong(KEY_PROPOLIS_STEP, Long.MIN_VALUE)
+        set(value) = settings.putLong(KEY_PROPOLIS_STEP, value)
 
     val knownHosts: KnownHosts = object : KnownHosts {
         override fun fingerprintFor(hostKey: String): String? = loadKnownHosts()[hostKey]
@@ -169,6 +175,7 @@ class WaggleSettings(private val settings: Settings = Settings()) {
         const val KEY_HIVES = "hives"
         const val KEY_KNOWN_HOSTS = "knownHosts"
         const val KEY_PROPOLIS = "propolis.secret"
+        const val KEY_PROPOLIS_STEP = "propolis.lastStep"
         const val KEY_TOUR = "tour.seen"
         val hivesSerializer = ListSerializer(HiveProfile.serializer())
         val knownHostsSerializer = MapSerializer(String.serializer(), String.serializer())

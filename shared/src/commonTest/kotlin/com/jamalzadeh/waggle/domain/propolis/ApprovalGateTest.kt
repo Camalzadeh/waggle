@@ -36,4 +36,24 @@ class ApprovalGateTest {
         assertFalse(gate.approve(wrong))
         assertTrue(gate.approve(totp.code(now)), "a failed attempt must not block a valid code")
     }
+
+    @Test
+    fun fiveWrongCodesCloseTheGateForAWhile() {
+        val wrong = ((totp.code(now).toInt() + 1) % 1_000_000).toString().padStart(6, '0')
+        repeat(ApprovalGate.MAX_FAILURES) { assertFalse(gate.approve(wrong)) }
+        assertTrue(gate.lockedForSeconds() > 0)
+        assertFalse(gate.approve(totp.code(now)), "even the right code waits while the gate is closed")
+        now += ApprovalGate.LOCK_SECONDS
+        assertTrue(gate.approve(totp.code(now)))
+    }
+
+    @Test
+    fun aUsedCodeStaysUsedAfterARestart() {
+        var saved = Long.MIN_VALUE
+        val first = ApprovalGate(totp, clock = { now }, onAccepted = { saved = it })
+        val code = totp.code(now)
+        assertTrue(first.approve(code))
+        val afterRestart = ApprovalGate(totp, clock = { now }, initialLastStep = saved)
+        assertFalse(afterRestart.approve(code))
+    }
 }

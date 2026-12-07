@@ -22,6 +22,7 @@ import com.jamalzadeh.waggle.domain.monitor.HiveSnapshot
 import com.jamalzadeh.waggle.domain.propolis.ApprovalGate
 import com.jamalzadeh.waggle.domain.propolis.Base32
 import com.jamalzadeh.waggle.domain.propolis.Totp
+import com.jamalzadeh.waggle.domain.propolis.TotpEnrollment
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -53,12 +54,17 @@ data class HiveState(
 
 enum class SealStatus { Waiting, Running, Done, Failed, Dismissed }
 
+/** What happened to a code typed into a seal. */
+enum class ApprovalResult { Approved, WrongCode, LockedOut, NotSetUp, Gone }
+
 /** A change proposed by Guard Bee, waiting for the beekeeper's one-time code. */
 data class Seal(
     val key: Long,
     val hiveId: String,
     val hiveName: String,
     val proposal: ActionProposal,
+    /** Demo seals use a practice code that is shown on screen; real seals need the beekeeper's phone. */
+    val isDemo: Boolean = false,
     val status: SealStatus = SealStatus.Waiting,
     val output: String? = null,
 )
@@ -181,20 +187,24 @@ class Apiary(
 
     fun propose(hiveId: String, proposal: ActionProposal) {
         val name = state(hiveId)?.name ?: hiveId
-        _seals.update { it + Seal(nextSealKey++, hiveId, name, proposal) }
+        _seals.update { it + Seal(nextSealKey++, hiveId, name, proposal, isDemo = state(hiveId)?.isDemo == true) }
     }
 
     fun dismissSeal(key: Long) = updateSeal(key) { it.copy(status = SealStatus.Dismissed) }
 
     /** Verifies the one-time code, then runs the fixed command of the proposal on its hive. */
-    suspend fun approveSeal(key: Long, code: String): Boolean {
-        val seal = _seals.value.firstOrNull { it.key == key && it.status == SealStatus.Waiting } ?: return false
-        val approvalGate = currentGate() ?: return false
-        if (!approvalGate.approve(code)) return false
+    suspend fun approveSeal(key: Long, code: String): ApprovalResult {
+        val seal = _seals.value.firstOrNull { it.key == key && it.status == SealStatus.Waiting } ?: return ApprovalResult.Gone
+        // Demo seals and real seals never share a secret: the practice code cannot open a real server.
+        val approvalGate = (if (seal.isDemo) demoGate else currentGate()) ?: return ApprovalResult.NotSetUp
+        if (approvalGate.lockedForSeconds() > 0) return ApprovalResult.LockedOut
+        if (!approvalGate.approve(code)) {
+            return if (approvalGate.lockedForSeconds() > 0) ApprovalResult.LockedOut else ApprovalResult.WrongCode
+        }
         val hive = connections[seal.hiveId]
         if (hive == null) {
             updateSeal(key) { it.copy(status = SealStatus.Failed, output = "The hive is not connected.") }
-            return true
+            return ApprovalResult.Approved
         }
         updateSeal(key) { it.copy(status = SealStatus.Running) }
         val result = runCatching { hive.run(seal.proposal.command) }
@@ -209,20 +219,31 @@ class Apiary(
             )
         }
         refreshNow(seal.hiveId)
-        return true
+        return ApprovalResult.Approved
     }
 
-    /** The code a demo visitor can type: shown only for Demo Apiary seals. */
-    fun currentDemoCode(): String? {
-        val secret = settings.propolisSecret.value ?: return null
-        return Totp(Base32.decode(secret)).code(Clock.System.now().epochSeconds)
-    }
+    /** Seconds until the gate for this seal accepts codes again after too many wrong ones. */
+    fun lockedForSeconds(seal: Seal): Long = (if (seal.isDemo) demoGate else currentGate())?.lockedForSeconds() ?: 0
+
+    /**
+     * The practice code for Demo Apiary seals. It comes from a secret that lives only in memory
+     * and only opens demo seals, so showing it on screen gives nothing away.
+     */
+    fun currentDemoCode(): String = demoTotp.code(Clock.System.now().epochSeconds)
+
+    private val demoTotp = Totp(TotpEnrollment.newSecret())
+    private val demoGate = ApprovalGate(demoTotp, { Clock.System.now().epochSeconds })
 
     private fun currentGate(): ApprovalGate? {
         val secret = settings.propolisSecret.value ?: return null
         if (secret != gateSecret) {
             gateSecret = secret
-            gate = ApprovalGate(Totp(Base32.decode(secret)), { Clock.System.now().epochSeconds })
+            gate = ApprovalGate(
+                Totp(Base32.decode(secret)),
+                { Clock.System.now().epochSeconds },
+                initialLastStep = settings.propolisLastStep,
+                onAccepted = { settings.propolisLastStep = it },
+            )
         }
         return gate
     }
