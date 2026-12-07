@@ -16,7 +16,8 @@ class SecretMaskTest {
             """{"token": "tok_9f8e7d6c5b"}""" to "tok_9f8e7d6c5b",
             "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.c2lnbmF0dXJlc2ln" to "eyJhbGci",
             "key AKIAABCDEFGHIJKLMNOP used" to "AKIAABCDEFGHIJKLMNOP",
-            "bot 123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw1 ok" to "AAHdqTcv",
+            // Fake token, assembled at runtime so secret scanners do not mistake the test for a leak.
+            "bot 123456789:" + "AA" + "Fake".repeat(8) + "x ok" to "AAFakeFake",
             "export GROQ=gsk_abcdefghijklmnopqrstuvwx" to "gsk_abcdefghijklmnop",
             "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXk\n-----END OPENSSH PRIVATE KEY-----" to "b3BlbnNzaC1rZXk",
         )
