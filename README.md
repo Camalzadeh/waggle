@@ -536,7 +536,7 @@ To publish a release, push a tag: `git tag v1.3.2 && git push origin v1.3.2`. Th
 
 ## Essay
 
-The 300-word contest essay is in [ESSAY.md](ESSAY.md).
+The contest essay (about 300 words) is in [ESSAY.md](ESSAY.md).
 
 ## License
 

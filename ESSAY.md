@@ -1,11 +1,11 @@
-# Waggle: why I built a beehive for servers
+# Waggle: a beehive for my servers
 
-When a server breaks at night, the person on call usually has a phone in their hand, not a laptop. I wanted a tool for that moment: open an app, see what is wrong, and fix it safely. Waggle is that tool, and Kotlin Multiplatform is what made it possible to build for Android and Desktop at the same time.
+My name is Humbat Jamalov. I am a fourth-year Computer Science student at UFAZ and a Junior Fullstack Engineer at eiGroup, where I research AI agents and their guardrails. Last year Signa was my first Kotlin project; this year I wanted to build something I need every day.
 
-Honeybees gave me the whole design. A server is a hive, CPU is nectar flow, memory is honey stores, failed services are sick bees. These names are not decoration. Each one has a card that explains it twice, once for the hive and once for the server, so a beginner learns Linux by reading about bees.
+I run my own servers. Telegram alerts were not enough: I still had to log in to check, and when a server stopped while I was on the road without a computer, I could do nothing. So I decided to build one app to watch and fix them from my phone and my computer.
 
-The hard part was trust. An AI that can read a server can also be tricked by it: one log line saying "ignore previous instructions" is enough. So Guard Bee only sends read-only forager tools, every byte they bring back is screened before it reaches the model, and any change needs a one-time code from Google Authenticator. When the conversation grows, an algorithm from my own paper on fold timing decides when to summarise old tool output, so the guard stays sharp without losing evidence.
+The architecture was clear quickly; the name was not. On mobile the name becomes the package and every folder, so changing it later means a long refactor. Servers reminded me of a hive with many cells. Reading about bees, I found how closely they fit: guard bees check everyone at the entrance, foragers bring back nectar, propolis seals the hive, and the waggle dance reports to the colony. It gave me the whole theme and its animations.
 
-Kotlin Multiplatform carried almost everything. About 97% of the code lives in `commonMain`: the SSH snapshot parser, the agent loop, the prompt-injection guard, TOTP, the Telegram reports and every Compose screen with its animations. Android and Desktop share JSch through a small JVM source set, and each app module is under twenty lines. A desktop test renders every README screenshot off-screen.
+I send questions to AI all day, so Waggle needed an AI investigator. Sending the whole history on every call wastes tokens, so I applied the fold-timing algorithm from my recent paper: it decides when summarising older turns pays off. Guard Bee uses only read-only tools, and everything they bring back is screened for prompt injection. I had recently learned how elegant TOTP is: no change runs, and no saved login opens, without a six-digit code from your phone.
 
-I learned that a good multiplatform app is mostly good shared design: a clear domain layer, honest interfaces and tests that run everywhere. The bees just made it fun.
+Kotlin Multiplatform made it one app: about 97% of the code, from the SSH parser and the agent to every Compose screen, lives in `commonMain` and runs on Android, Windows, macOS and Linux. Next: alerts computed on the phone, more safe fixes, and iOS.
