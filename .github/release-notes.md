@@ -11,6 +11,10 @@
 
 To watch your own servers, tap **Add hive**. For your own questions to Guard Bee, add a free [Groq](https://console.groq.com/keys) key in **Beekeeper's Kit**.
 
+### New in 1.3.2
+
+- **Fold planning learns from the history correctly:** a reopened investigation is no longer counted as finished twice, so the survival curve sees each conversation once, at its real length.
+
 ### New in 1.3.1
 
 - **History of investigations:** *New investigation* no longer deletes the conversation. The 🕘 button next to it lists earlier investigations on that hive, to read, continue or delete.

@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.jamalzadeh.waggle.data.telegram.localDate
 import kotlin.time.Clock
+import com.jamalzadeh.waggle.domain.guard.fold.SurvivalCurve
 
 /** One line in the Guard Bee conversation. */
 sealed interface ChatItem {
@@ -137,6 +138,8 @@ class BeeSession(
         forget(id)
         clear()
         load(chat)
+        // Its length was learnt as a finished conversation when it was put away; it goes on now.
+        lengthOf(storedMemory).takeIf { it > 0 }?.let(settings.foldMemory::removeLength)
         persist()
     }
 
@@ -160,6 +163,8 @@ class BeeSession(
 
     /** Forgets the open conversation in memory; the model's finished length still teaches the planner. */
     private fun clear() {
+        // Every finished conversation teaches the survival curve exactly once (the agent counts its own).
+        if (agent == null) lengthOf(storedMemory).takeIf { it > 0 }?.let(settings.foldMemory::addLength)
         agent?.reset()
         guard?.reset()
         // The next question builds a fresh agent, which then continues a loaded conversation, if any.
@@ -169,6 +174,9 @@ class BeeSession(
         storedBrain = null
         _state.value = SessionState(brain = _state.value.brain, isScripted = _state.value.isScripted)
     }
+
+    private fun lengthOf(memory: AgentMemory?): Int =
+        memory?.fold?.rounds?.size?.coerceAtMost(SurvivalCurve.MAX_TURNS) ?: 0
 
     private fun updateHistory(list: List<PastChat>) {
         settings.savePastIndex(hiveId, if (list.isEmpty()) null else PastChat.encodeList(list))

@@ -406,6 +406,12 @@ Stored per hive, in the paper's shape ([`ChatLog.kt`](shared/src/commonMain/kotl
 
 On the next launch the same model continues the exact turns, and the planner continues at the same absolute position, so its survival weighting does not restart. A different model cannot read the first one's raw turns, so it gets them as one plain-text record. A log in another format version is discarded, as the paper discards a record of another version. A run stopped half way is stored without its unanswered tool call. Proposals from before the restart are shown as history: their seals do not survive, so nothing can be approved by accident. *New investigation* moves the conversation to the hive's history (open it later to continue) and adds its length to the survival curve.
 
+How the history feeds the planner, following the paper:
+
+- **Each finished conversation is counted once, at its final length.** Putting one away teaches the survival curve its length; reopening it takes that length back, since the conversation is not finished after all. Without this, a conversation continued over several sessions would be counted as several short ones and pull the curve toward "conversations end early".
+- **One curve per device, not per hive.** The paper tested per-person curves: shrunk toward the population they did not beat the global curve (1.08 % vs 1.04 % excess cost), and a per-person hard horizon was removed because conversations that outlive it never fold again. Waggle therefore keeps a single device curve (prior plus all finished conversations) rather than one per server.
+- **A reopened conversation keeps its position.** The planner continues at the same absolute round, so the survival weighting is conditioned on how long the conversation has already lasted.
+
 What this means in practice: a typical investigation (5 to 10 calls with short tool output) is never folded, because folding would cost more than it saves. Long sessions with large logs are. The *Entrance log* in the Guard Bee panel shows the modelled guard cost of the current session under three strategies: full history, a fixed window and the adaptive planner.
 
 ## Security model
@@ -513,7 +519,7 @@ Extra tasks used to produce this README:
 #   (-Plive.host/-Plive.user/-Plive.key) or an MFA login (-Pmfa.port)
 ```
 
-To publish a release, push a tag: `git tag v1.3.1 && git push origin v1.3.1`. The workflow builds all four installers with that version and attaches them to the release.
+To publish a release, push a tag: `git tag v1.3.2 && git push origin v1.3.2`. The workflow builds all four installers with that version and attaches them to the release.
 
 ## Troubleshooting
 

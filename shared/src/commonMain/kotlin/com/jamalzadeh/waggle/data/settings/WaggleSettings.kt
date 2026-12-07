@@ -127,6 +127,14 @@ class WaggleSettings(private val settings: Settings = Settings()) {
             settings.putString(KEY_FOLD_LENGTHS, lengths.joinToString(","))
         }
 
+        override fun removeLength(rounds: Int) {
+            val lengths = pastLengths().toMutableList()
+            val index = lengths.lastIndexOf(rounds)
+            if (index < 0) return
+            lengths.removeAt(index)
+            settings.putString(KEY_FOLD_LENGTHS, lengths.joinToString(","))
+        }
+
         override var openLength: Int
             get() = settings.getInt(KEY_FOLD_OPEN, 0)
             set(value) = settings.putInt(KEY_FOLD_OPEN, value)

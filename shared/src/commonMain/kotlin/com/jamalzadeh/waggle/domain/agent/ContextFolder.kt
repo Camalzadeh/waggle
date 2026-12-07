@@ -39,6 +39,9 @@ interface FoldMemory {
     fun pastLengths(): List<Int>
     fun addLength(rounds: Int)
 
+    /** Takes back a length counted earlier: that conversation was reopened and is not finished after all. */
+    fun removeLength(rounds: Int)
+
     /** Length of the conversation that is open now. It is stored with the chat, so a restart continues it. */
     var openLength: Int
 
@@ -51,6 +54,9 @@ class InMemoryFoldMemory : FoldMemory {
     override fun pastLengths(): List<Int> = lengths.toList()
     override fun addLength(rounds: Int) {
         lengths += rounds
+    }
+    override fun removeLength(rounds: Int) {
+        lengths.lastIndexOf(rounds).takeIf { it >= 0 }?.let(lengths::removeAt)
     }
     override var openLength: Int = 0
     override var compression: Double? = null
