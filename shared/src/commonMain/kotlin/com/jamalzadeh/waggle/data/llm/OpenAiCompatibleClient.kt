@@ -51,7 +51,7 @@ class OpenAiCompatibleClient(
                     setBody(payload)
                 }
             } catch (e: Exception) {
-                throw LlmException("Could not reach $baseUrl: ${e.message}", e)
+                throw reachError(baseUrl.removePrefix("https://").substringBefore('/'), e)
             }
         }
         if (reply.status !in 200..299) throw LlmException(errorMessage(reply.status, reply.body))

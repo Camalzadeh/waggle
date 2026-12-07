@@ -31,6 +31,8 @@ val dataModule = module {
         createHttpClient {
             install(HttpTimeout) {
                 requestTimeoutMillis = 90_000
+                // Reasoning models can think for a while before the first byte arrives.
+                socketTimeoutMillis = 90_000
                 connectTimeoutMillis = 15_000
             }
         }

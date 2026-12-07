@@ -25,7 +25,7 @@
 
 <p align="center">
   <a href="docs/waggle-demo.mp4"><img src="docs/waggle-demo.gif" width="300" alt="Demo video: Guard Bee investigates web-01 with a real model, the fixes are approved in Propolis and the hive heals" /></a><br/>
-  <sub>▶ <a href="docs/waggle-demo.mp4">Demo video</a> recorded on Android: a real Groq investigation, approval with a code, the hive heals, Hive Inspection and the Telegram report.</sub>
+  <sub>▶ <a href="docs/waggle-demo.mp4">Demo video</a> (1:40, with captions) recorded on Android: a real Groq investigation, approval with a code, the hive heals, Hive Inspection, the Telegram report, and the conversation coming back after the app is closed.</sub>
 </p>
 
 ---

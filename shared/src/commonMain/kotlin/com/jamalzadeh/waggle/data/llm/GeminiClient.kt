@@ -52,7 +52,7 @@ class GeminiClient(
                     setBody(payload)
                 }
             } catch (e: Exception) {
-                throw LlmException("Could not reach Gemini: ${e.message}", e)
+                throw reachError("Gemini", e)
             }
         }
         if (reply.status !in 200..299) {
