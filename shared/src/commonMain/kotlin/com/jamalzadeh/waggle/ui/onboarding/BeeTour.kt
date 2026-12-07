@@ -1,14 +1,13 @@
 package com.jamalzadeh.waggle.ui.onboarding
 
-import com.jamalzadeh.waggle.ui.common.SystemBackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateOffsetAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -70,6 +69,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.jamalzadeh.waggle.ui.common.SystemBackHandler
 import com.jamalzadeh.waggle.ui.components.Bee
 import com.jamalzadeh.waggle.ui.components.BeeRole
 import com.jamalzadeh.waggle.ui.theme.HiveColors

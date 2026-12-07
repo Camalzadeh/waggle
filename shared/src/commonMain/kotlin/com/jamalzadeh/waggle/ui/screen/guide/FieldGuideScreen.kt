@@ -1,6 +1,5 @@
 package com.jamalzadeh.waggle.ui.screen.guide
 
-import com.jamalzadeh.waggle.ui.common.SystemBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -59,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jamalzadeh.waggle.domain.fieldguide.FieldGuide
 import com.jamalzadeh.waggle.domain.fieldguide.GuideEntry
+import com.jamalzadeh.waggle.ui.common.SystemBackHandler
 import com.jamalzadeh.waggle.ui.common.WaggleTopBar
 import com.jamalzadeh.waggle.ui.components.HexagonShape
 import com.jamalzadeh.waggle.ui.components.HoneycombBackground

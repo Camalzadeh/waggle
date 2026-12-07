@@ -484,6 +484,7 @@ Inside `commonMain`, the code follows the official KMP template layout: `domain`
 | Markdown | multiplatform-markdown-renderer (GFM tables, code blocks) |
 | QR codes | QRose |
 | Build | Kotlin 2.4, Gradle 9, AGP 9, GitHub Actions |
+| Code style | ktlint 1.8 (IntelliJ IDEA style, rules in `.editorconfig`), checked on every push |
 
 ## Build and run
 
@@ -501,6 +502,9 @@ cd waggle
 
 # Android: install on a connected device or emulator
 ./gradlew :androidApp:installDebug
+
+# Code style (CI runs the check)
+./gradlew ktlintCheck    # ./gradlew ktlintFormat fixes most findings
 
 # Tests (104 in commonTest, 4 in jvmTest)
 ./gradlew :shared:jvmTest

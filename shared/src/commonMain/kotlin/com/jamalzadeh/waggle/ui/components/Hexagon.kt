@@ -28,8 +28,7 @@ class HexagonShape(
     val pointyTop: Boolean = false,
     private val cornerFraction: Float = 0.07f,
 ) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
-        Outline.Generic(hexagonPath(size, pointyTop, cornerFraction * min(size.width, size.height)))
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = Outline.Generic(hexagonPath(size, pointyTop, cornerFraction * min(size.width, size.height)))
 }
 
 /** The six corners of a hexagon stretched to [size], clockwise from the right (flat) or top (pointy). */

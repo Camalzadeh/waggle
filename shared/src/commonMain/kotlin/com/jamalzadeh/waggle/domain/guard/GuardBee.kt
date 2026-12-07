@@ -1,8 +1,8 @@
 package com.jamalzadeh.waggle.domain.guard
 
 import com.jamalzadeh.waggle.domain.guard.fold.FoldCosts
-import com.jamalzadeh.waggle.domain.guard.fold.FoldPlanner
 import com.jamalzadeh.waggle.domain.guard.fold.FoldDecision
+import com.jamalzadeh.waggle.domain.guard.fold.FoldPlanner
 import com.jamalzadeh.waggle.domain.guard.fold.FoldReplay
 import com.jamalzadeh.waggle.domain.guard.fold.ReplayRun
 import com.jamalzadeh.waggle.domain.guard.fold.SurvivalCurve
@@ -163,8 +163,10 @@ class GuardBee(
 
     private sealed interface Verdict {
         data class Lines(val injection: Boolean, val numbers: List<Int>) : Verdict
+
         /** The classifier answered, but not with the JSON it was asked for. */
         data object Unreadable : Verdict
+
         /** The classifier could not be reached (network, quota). */
         data object Unavailable : Verdict
     }

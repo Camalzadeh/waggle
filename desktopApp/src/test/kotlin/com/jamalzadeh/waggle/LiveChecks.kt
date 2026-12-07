@@ -15,9 +15,12 @@ import com.jamalzadeh.waggle.domain.agent.AgentEvent
 import com.jamalzadeh.waggle.domain.agent.GuardBeeAgent
 import com.jamalzadeh.waggle.domain.agent.SurvivalContextFolder
 import com.jamalzadeh.waggle.domain.guard.GuardBee
+import com.jamalzadeh.waggle.domain.hive.HostKeyMismatchException
 import com.jamalzadeh.waggle.domain.hive.KnownHosts
 import com.jamalzadeh.waggle.domain.hive.SshConfig
 import com.jamalzadeh.waggle.domain.hive.SshPromptResponder
+import com.jamalzadeh.waggle.domain.inspection.InspectionParser
+import com.jamalzadeh.waggle.domain.inspection.InspectionScript
 import com.jamalzadeh.waggle.domain.monitor.HealthAssessment
 import com.jamalzadeh.waggle.domain.propolis.Base32
 import com.jamalzadeh.waggle.domain.propolis.Totp
@@ -32,9 +35,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import java.io.File
-import com.jamalzadeh.waggle.domain.inspection.InspectionParser
-import com.jamalzadeh.waggle.domain.inspection.InspectionScript
-import com.jamalzadeh.waggle.domain.hive.HostKeyMismatchException
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -158,7 +158,9 @@ class LiveChecks {
             val first = JschSshClient().connect(config, { _, _ -> null }, known)
             val report = InspectionParser.parse(
                 SshHive(first, "live").run(InspectionScript.build(emptyList(), null)).stdout,
-                emptyList(), null, 0,
+                emptyList(),
+                null,
+                0,
             )
             first.close()
             println("inspection: uptime ${report.uptime}, docker ${report.dockerAvailable}, ${report.containers.size} containers running")

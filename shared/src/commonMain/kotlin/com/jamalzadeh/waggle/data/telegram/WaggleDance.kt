@@ -3,9 +3,9 @@ package com.jamalzadeh.waggle.data.telegram
 import com.jamalzadeh.waggle.data.apiary.Apiary
 import com.jamalzadeh.waggle.data.apiary.HiveState
 import com.jamalzadeh.waggle.data.apiary.HiveStatus
-import com.jamalzadeh.waggle.domain.inspection.InspectionDigest
 import com.jamalzadeh.waggle.data.settings.TelegramSettings
 import com.jamalzadeh.waggle.data.settings.WaggleSettings
+import com.jamalzadeh.waggle.domain.inspection.InspectionDigest
 import com.jamalzadeh.waggle.domain.monitor.HealthAssessment
 import com.jamalzadeh.waggle.domain.monitor.HealthLevel
 import io.ktor.client.HttpClient
@@ -18,11 +18,11 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
@@ -85,8 +85,7 @@ class WaggleDance(
         live.forEach { sendInspection(it.id) }
     }
 
-    suspend fun sendTest(config: TelegramSettings = settings.telegram.value): Result<Unit> =
-        send(config, "🐝 *Waggle Dance test*\nYour Telegram is connected. I will dance here when a hive gets stressed.")
+    suspend fun sendTest(config: TelegramSettings = settings.telegram.value): Result<Unit> = send(config, "🐝 *Waggle Dance test*\nYour Telegram is connected. I will dance here when a hive gets stressed.")
 
     /**
      * Finds the chat of the newest message sent to the bot, so the beekeeper never has to
@@ -124,6 +123,7 @@ class WaggleDance(
                     .joinToString("\n") { "• ${it.label}: ${it.valueText}" }
                 report(hive.name, "🚨 *${hive.name}* is stressed. Colony Vitality $vitality/100\n$worst\n\nOpen Waggle and ask Guard Bee what happened.")
             }
+
             !stressed && vitality >= CALM_ABOVE && hive.id in alerted -> {
                 alerted -= hive.id
                 report(hive.name, "✅ *${hive.name}* is calm again. Colony Vitality $vitality/100")

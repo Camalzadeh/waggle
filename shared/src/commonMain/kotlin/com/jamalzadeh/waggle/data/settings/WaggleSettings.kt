@@ -1,11 +1,11 @@
 package com.jamalzadeh.waggle.data.settings
 
-import com.russhwolf.settings.Settings
 import com.jamalzadeh.waggle.data.llm.GeminiClient
 import com.jamalzadeh.waggle.data.llm.OpenAiCompatibleClient
 import com.jamalzadeh.waggle.domain.agent.FoldMemory
 import com.jamalzadeh.waggle.domain.hive.HiveProfile
 import com.jamalzadeh.waggle.domain.hive.KnownHosts
+import com.russhwolf.settings.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,7 +28,7 @@ data class AiSettings(
     val guardModel: String = provider.defaultGuardModel,
     val baseUrl: String = OpenAiCompatibleClient.GROQ_BASE_URL,
 ) {
-    val isConfigured: Boolean get() = apiKey.isNotBlank() || provider == AiProvider.OpenAiCompatible && baseUrl.isNotBlank()
+    val isConfigured: Boolean get() = apiKey.isNotBlank() || (provider == AiProvider.OpenAiCompatible && baseUrl.isNotBlank())
 }
 
 data class TelegramSettings(
@@ -59,6 +59,7 @@ class WaggleSettings(private val settings: Settings = Settings()) {
     val hives: StateFlow<List<HiveProfile>> = _hives.asStateFlow()
 
     private val _propolisSecret = MutableStateFlow(settings.getStringOrNull(KEY_PROPOLIS))
+
     /** Base32 TOTP secret, or `null` before Propolis is set up. */
     val propolisSecret: StateFlow<String?> = _propolisSecret.asStateFlow()
 
@@ -98,6 +99,7 @@ class WaggleSettings(private val settings: Settings = Settings()) {
     fun removeHive(id: String) = persistHives(_hives.value.filterNot { it.id == id })
 
     private val _tourSeen = MutableStateFlow(settings.getBoolean(KEY_TOUR, false))
+
     /** Whether Scout's first-launch tour has been shown. */
     val tourSeen: StateFlow<Boolean> = _tourSeen.asStateFlow()
 
@@ -119,8 +121,7 @@ class WaggleSettings(private val settings: Settings = Settings()) {
 
     /** What the context folder has learnt about conversation lengths, kept between launches. */
     val foldMemory: FoldMemory = object : FoldMemory {
-        override fun pastLengths(): List<Int> =
-            settings.getString(KEY_FOLD_LENGTHS, "").split(',').mapNotNull { it.toIntOrNull() }
+        override fun pastLengths(): List<Int> = settings.getString(KEY_FOLD_LENGTHS, "").split(',').mapNotNull { it.toIntOrNull() }
 
         override fun addLength(rounds: Int) {
             val lengths = (pastLengths() + rounds).takeLast(FOLD_HISTORY)
@@ -142,7 +143,6 @@ class WaggleSettings(private val settings: Settings = Settings()) {
         override var compression: Double?
             get() = settings.getDoubleOrNull(KEY_FOLD_RATIO)
             set(value) = if (value == null) settings.remove(KEY_FOLD_RATIO) else settings.putDouble(KEY_FOLD_RATIO, value)
-
     }
 
     /** The stored conversation of one hive (see StoredChat), or `null`. */

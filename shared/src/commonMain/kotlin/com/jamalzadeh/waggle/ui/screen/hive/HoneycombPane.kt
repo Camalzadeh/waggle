@@ -1,8 +1,8 @@
 package com.jamalzadeh.waggle.ui.screen.hive
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,10 +16,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.ui.graphics.Color
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -102,7 +102,9 @@ fun HoneycombPane(hive: HiveState, modifier: Modifier = Modifier) {
                 if (snapshot.failedServices.isNotEmpty()) SickBeesCard(snapshot)
                 if (snapshot.containers.isNotEmpty()) BroodCard(snapshot)
             }
+
             hive.status == HiveStatus.Error -> EmptyHive("The hive is unreachable", hive.error ?: "")
+
             else -> EmptyHive("Buzzing in…", "Collecting the first reading from ${hive.name}.")
         }
     }
@@ -113,28 +115,28 @@ fun HoneycombPane(hive: HiveState, modifier: Modifier = Modifier) {
 private fun VitalityHeader(hive: HiveState, snapshot: HiveSnapshot) {
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         BoxWithConstraints {
-        val tight = maxWidth < 380.dp
-        Row(Modifier.padding(if (tight) 12.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            VitalityRing(score = hive.vitality ?: 0, size = if (tight) 80.dp else 104.dp)
-            Spacer(Modifier.width(if (tight) 12.dp else 18.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Colony Vitality", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    InfoBadge(FieldGuide.Vitality.name, FieldGuide.Vitality.onYourServer)
+            val tight = maxWidth < 380.dp
+            Row(Modifier.padding(if (tight) 12.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                VitalityRing(score = hive.vitality ?: 0, size = if (tight) 80.dp else 104.dp)
+                Spacer(Modifier.width(if (tight) 12.dp else 18.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Colony Vitality", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        InfoBadge(FieldGuide.Vitality.name, FieldGuide.Vitality.onYourServer)
+                    }
+                    Text(mood(hive.vitality ?: 0), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        listOfNotNull(snapshot.hostname, snapshot.osName).joinToString(" · "),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "Days in bloom: ${snapshot.uptimeSeconds / 86_400} · ${snapshot.cpuCores} cores",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                Text(mood(hive.vitality ?: 0), style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    listOfNotNull(snapshot.hostname, snapshot.osName).joinToString(" · "),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    "Days in bloom: ${snapshot.uptimeSeconds / 86_400} · ${snapshot.cpuCores} cores",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
-        }
         }
     }
 }

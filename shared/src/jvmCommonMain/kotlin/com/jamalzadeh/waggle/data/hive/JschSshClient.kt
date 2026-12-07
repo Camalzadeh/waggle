@@ -7,7 +7,6 @@ import com.jamalzadeh.waggle.domain.hive.SshClient
 import com.jamalzadeh.waggle.domain.hive.SshConfig
 import com.jamalzadeh.waggle.domain.hive.SshPromptResponder
 import com.jamalzadeh.waggle.domain.hive.SshSession
-
 import com.jcraft.jsch.ChannelExec
 import com.jcraft.jsch.HostKey
 import com.jcraft.jsch.HostKeyRepository
@@ -81,7 +80,9 @@ private class TrustOnFirstUse(
                 knownHosts.remember(id, offered)
                 HostKeyRepository.OK
             }
+
             known == offered -> HostKeyRepository.OK
+
             else -> {
                 mismatch = known to offered
                 HostKeyRepository.CHANGED
@@ -148,7 +149,8 @@ private class JschSession(private val session: Session) : SshSession {
 private class PromptingUserInfo(
     private val password: String?,
     private val prompts: SshPromptResponder,
-) : UserInfo, UIKeyboardInteractive {
+) : UserInfo,
+    UIKeyboardInteractive {
 
     private var passphrase: String? = null
 

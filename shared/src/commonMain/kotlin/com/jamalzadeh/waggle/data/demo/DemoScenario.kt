@@ -14,6 +14,7 @@ enum class DemoScenario(val id: String, val hostname: String, val summary: Strin
         val wave = sin(tick * PI / 6)
         return when (this) {
             WebIncident -> error("WebIncident is rendered by DemoHive")
+
             HealthyDatabase -> snapshot(
                 hostname = hostname,
                 load = "${0.31 + wave * 0.05}".take(4) + " 0.28 0.25",
@@ -27,6 +28,7 @@ enum class DemoScenario(val id: String, val hostname: String, val summary: Strin
                 failed = emptyList(),
                 docker = emptyList(),
             )
+
             BusyRunner -> snapshot(
                 hostname = hostname,
                 load = "${6.4 + wave * 0.9}".take(4) + " 5.80 5.10",
@@ -49,6 +51,7 @@ enum class DemoScenario(val id: String, val hostname: String, val summary: Strin
 
     internal fun respond(command: String): String? = when (this) {
         WebIncident -> null
+
         HealthyDatabase -> when {
             command.startsWith("free -m") -> "               total        used        free      shared  buff/cache   available\nMem:           15625        6740        1180         410        7705        8890\nSwap:           2047           0        2047"
             command.startsWith("ps -eo") -> "    PID USER     %CPU %MEM     ELAPSED COMMAND\n   1033 postgres  6.2 18.0 21-03:11:42 postgres\n    980 root      0.4  0.3 21-03:11:50 pgbouncer"
@@ -59,6 +62,7 @@ enum class DemoScenario(val id: String, val hostname: String, val summary: Strin
             command.startsWith("docker") -> "docker: command not found"
             else -> "(no notable output)"
         }
+
         BusyRunner -> when {
             command.startsWith("free -m") -> "               total        used        free      shared  buff/cache   available\nMem:           15625       11420         620         210        3585        4190\nSwap:           4095         310        3785"
             command.startsWith("ps -eo") -> "    PID USER     %CPU %MEM     ELAPSED COMMAND\n   7311 runner  312.0 12.1       04:12 java\n   7402 runner   96.4  6.3       04:30 kotlin-daemon\n   7520 runner   41.0  2.2       01:02 node"
@@ -84,13 +88,20 @@ enum class DemoScenario(val id: String, val hostname: String, val summary: Strin
         failed: List<String>,
         docker: List<String>,
     ): String = buildString {
-        appendLine("@@hostname"); appendLine(hostname)
-        appendLine("@@os"); appendLine("Debian GNU/Linux 13 (trixie)")
-        appendLine("@@uptime"); appendLine("1827340.12 7000000.00")
-        appendLine("@@loadavg"); appendLine("$load 3/402 99999")
-        appendLine("@@nproc"); appendLine(cores.toString())
-        appendLine("@@stat1"); appendLine("cpu  1000 0 0 9000 0 0 0 0 0 0")
-        appendLine("@@stat2"); appendLine("cpu  ${1000 + cpuBusy} 0 0 ${9000 + 1000 - cpuBusy} 0 0 0 0 0 0")
+        appendLine("@@hostname")
+        appendLine(hostname)
+        appendLine("@@os")
+        appendLine("Debian GNU/Linux 13 (trixie)")
+        appendLine("@@uptime")
+        appendLine("1827340.12 7000000.00")
+        appendLine("@@loadavg")
+        appendLine("$load 3/402 99999")
+        appendLine("@@nproc")
+        appendLine(cores.toString())
+        appendLine("@@stat1")
+        appendLine("cpu  1000 0 0 9000 0 0 0 0 0 0")
+        appendLine("@@stat2")
+        appendLine("cpu  ${1000 + cpuBusy} 0 0 ${9000 + 1000 - cpuBusy} 0 0 0 0 0 0")
         appendLine("@@meminfo")
         appendLine("MemTotal:       $memTotal kB")
         appendLine("MemAvailable:   $memAvailable kB")
@@ -99,9 +110,12 @@ enum class DemoScenario(val id: String, val hostname: String, val summary: Strin
         appendLine("@@df")
         appendLine("Filesystem     1024-blocks     Used Available Capacity Mounted on")
         appendLine("/dev/nvme0n1p1  $diskTotal $diskUsed ${diskTotal - diskUsed} 0% /")
-        appendLine("@@ps"); ps.forEach { appendLine(it) }
-        appendLine("@@failed"); failed.forEach { appendLine(it) }
-        appendLine("@@docker"); docker.forEach { appendLine(it) }
+        appendLine("@@ps")
+        ps.forEach { appendLine(it) }
+        appendLine("@@failed")
+        failed.forEach { appendLine(it) }
+        appendLine("@@docker")
+        docker.forEach { appendLine(it) }
         appendLine("@@end")
     }
 }

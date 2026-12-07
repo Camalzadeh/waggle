@@ -38,8 +38,7 @@ object SnapshotParser {
         return result.mapValues { (_, lines) -> lines.filter { it.isNotBlank() } }
     }
 
-    fun parseUptime(lines: List<String>): Long =
-        lines.firstOrNull()?.trim()?.split(WHITESPACE)?.firstOrNull()?.toDoubleOrNull()?.toLong() ?: 0L
+    fun parseUptime(lines: List<String>): Long = lines.firstOrNull()?.trim()?.split(WHITESPACE)?.firstOrNull()?.toDoubleOrNull()?.toLong() ?: 0L
 
     fun parseLoadAverage(lines: List<String>): LoadAverage {
         val parts = lines.firstOrNull()?.trim()?.split(WHITESPACE).orEmpty()

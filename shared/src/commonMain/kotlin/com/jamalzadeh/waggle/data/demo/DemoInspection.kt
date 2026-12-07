@@ -39,6 +39,7 @@ internal object DemoInspection {
                 section("tls 1", "${now + 9 * day + 7_200}")
                 section("backup", "${now - 52 * 3_600}.0 1395864371 shop-20261204-023000.sql.gz", "count 7")
             }
+
             DemoScenario.HealthyDatabase -> {
                 section("uptime", "up 3 weeks, 1 day, 3 hours")
                 section("docker", "nodocker")
@@ -48,6 +49,7 @@ internal object DemoInspection {
                 section("fail2ban", "   |- Currently banned:\t2", "   `- Total banned:\t58")
                 section("backup", "${now - 6 * 3_600}.0 432013312 orders-20261206-023000.dump", "count 14")
             }
+
             DemoScenario.BusyRunner -> {
                 section("uptime", "up 6 days, 19 hours, 40 minutes")
                 section("docker", "gradle-cache|2.1GiB / 15.6GiB|40.20%", "registry-mirror|310MiB / 15.6GiB|1.52%")

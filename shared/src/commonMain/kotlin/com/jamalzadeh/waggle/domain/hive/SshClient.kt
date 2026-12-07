@@ -41,8 +41,7 @@ interface KnownHosts {
     }
 }
 
-class HostKeyMismatchException(host: String, expected: String, actual: String) :
-    IllegalStateException("Host key for $host changed (expected $expected, got $actual). Refusing to connect.")
+class HostKeyMismatchException(host: String, expected: String, actual: String) : IllegalStateException("Host key for $host changed (expected $expected, got $actual). Refusing to connect.")
 
 interface SshSession : AutoCloseable {
     val isConnected: Boolean

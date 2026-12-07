@@ -39,5 +39,4 @@ fun HoneyMarkdown(text: String, modifier: Modifier = Modifier) {
 }
 
 /** Models sometimes break lines with HTML tags, which markdown would print as text. */
-internal fun forMarkdown(text: String): String =
-    text.replace("\r\n", "\n").replace(Regex("""(?i)<br\s*/?>"""), "  \n").replace("&nbsp;", " ")
+internal fun forMarkdown(text: String): String = text.replace("\r\n", "\n").replace(Regex("""(?i)<br\s*/?>"""), "  \n").replace("&nbsp;", " ")

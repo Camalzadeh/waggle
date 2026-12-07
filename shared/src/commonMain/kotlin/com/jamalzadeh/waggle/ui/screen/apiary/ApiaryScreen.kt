@@ -1,21 +1,10 @@
 package com.jamalzadeh.waggle.ui.screen.apiary
 
-import com.jamalzadeh.waggle.ui.onboarding.tourTarget
-import com.jamalzadeh.waggle.ui.onboarding.TourTargets
-import com.jamalzadeh.waggle.ui.onboarding.TourIds
-import com.jamalzadeh.waggle.ui.onboarding.LocalTourTargets
-import com.jamalzadeh.waggle.ui.onboarding.BeeTour
-import com.jamalzadeh.waggle.ui.onboarding.ApiaryTour
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,9 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -33,6 +25,7 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,9 +36,8 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Checkbox
-import com.jamalzadeh.waggle.data.apiary.UnlockResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -54,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -65,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import com.jamalzadeh.waggle.data.apiary.HiveState
 import com.jamalzadeh.waggle.data.apiary.HiveStatus
 import com.jamalzadeh.waggle.data.apiary.SshPrompt
+import com.jamalzadeh.waggle.data.apiary.UnlockResult
 import com.jamalzadeh.waggle.domain.fieldguide.FieldGuide
 import com.jamalzadeh.waggle.domain.hive.AuthMethod
 import com.jamalzadeh.waggle.domain.monitor.HealthLevel
@@ -78,6 +72,12 @@ import com.jamalzadeh.waggle.ui.components.HoneyTextShadow
 import com.jamalzadeh.waggle.ui.components.HoneycombBackground
 import com.jamalzadeh.waggle.ui.components.HoneycombGrid
 import com.jamalzadeh.waggle.ui.components.InfoBadge
+import com.jamalzadeh.waggle.ui.onboarding.ApiaryTour
+import com.jamalzadeh.waggle.ui.onboarding.BeeTour
+import com.jamalzadeh.waggle.ui.onboarding.LocalTourTargets
+import com.jamalzadeh.waggle.ui.onboarding.TourIds
+import com.jamalzadeh.waggle.ui.onboarding.TourTargets
+import com.jamalzadeh.waggle.ui.onboarding.tourTarget
 import com.jamalzadeh.waggle.ui.theme.HiveColors
 import com.jamalzadeh.waggle.ui.theme.levelColor
 import org.koin.compose.viewmodel.koinViewModel
@@ -100,66 +100,66 @@ fun ApiaryScreen(
     var connecting by remember { mutableStateOf<HiveState?>(null) }
 
     CompositionLocalProvider(LocalTourTargets provides tourTargets) {
-    Box(Modifier.fillMaxSize()) {
-        HoneycombBackground(Modifier.fillMaxSize())
-        Scaffold(
-            containerColor = Color.Transparent,
-            topBar = {
-                WaggleTopBar(title = "Waggle", subtitle = "Your apiary") {
-                    PropolisAction(waiting, onOpenPropolis, Modifier.tourTarget(TourIds.PROPOLIS))
-                    FieldGuideAction(onOpenGuide, Modifier.tourTarget(TourIds.FIELD_GUIDE))
-                    IconButton(onClick = onOpenKit, modifier = Modifier.tourTarget(TourIds.KIT)) {
-                        Icon(Icons.Filled.Tune, contentDescription = "Beekeeper's Kit")
+        Box(Modifier.fillMaxSize()) {
+            HoneycombBackground(Modifier.fillMaxSize())
+            Scaffold(
+                containerColor = Color.Transparent,
+                topBar = {
+                    WaggleTopBar(title = "Waggle", subtitle = "Your apiary") {
+                        PropolisAction(waiting, onOpenPropolis, Modifier.tourTarget(TourIds.PROPOLIS))
+                        FieldGuideAction(onOpenGuide, Modifier.tourTarget(TourIds.FIELD_GUIDE))
+                        IconButton(onClick = onOpenKit, modifier = Modifier.tourTarget(TourIds.KIT)) {
+                            Icon(Icons.Filled.Tune, contentDescription = "Beekeeper's Kit")
+                        }
                     }
-                }
-            },
-        ) { padding ->
-            BoxWithConstraints(Modifier.padding(padding).fillMaxSize()) {
-                val wide = maxWidth >= 860.dp
-                val narrow = maxWidth < 480.dp
-                val real = hives.filterNot { it.isDemo }
-                val demo = hives.filter { it.isDemo }
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                    Column(
-                        Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 1200.dp)
-                            .padding(horizontal = if (narrow) 14.dp else 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        if (!aiConfigured) BrainBanner(onOpenKit, compact = narrow)
-                        val yourHives: @Composable () -> Unit = {
-                            YourHives(
-                                real = real,
-                                onAdd = { adding = true },
-                                onHive = { hive -> if (hive.status == HiveStatus.Live) onOpenHive(hive.id) else connecting = hive },
-                            )
-                        }
-                        val demoApiary: @Composable () -> Unit = { DemoApiary(demo, onOpenHive) }
-                        if (wide) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { yourHives() }
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { demoApiary() }
+                },
+            ) { padding ->
+                BoxWithConstraints(Modifier.padding(padding).fillMaxSize()) {
+                    val wide = maxWidth >= 860.dp
+                    val narrow = maxWidth < 480.dp
+                    val real = hives.filterNot { it.isDemo }
+                    val demo = hives.filter { it.isDemo }
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                        Column(
+                            Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = 1200.dp)
+                                .padding(horizontal = if (narrow) 14.dp else 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            if (!aiConfigured) BrainBanner(onOpenKit, compact = narrow)
+                            val yourHives: @Composable () -> Unit = {
+                                YourHives(
+                                    real = real,
+                                    onAdd = { adding = true },
+                                    onHive = { hive -> if (hive.status == HiveStatus.Live) onOpenHive(hive.id) else connecting = hive },
+                                )
                             }
-                        } else {
-                            yourHives()
-                            demoApiary()
+                            val demoApiary: @Composable () -> Unit = { DemoApiary(demo, onOpenHive) }
+                            if (wide) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { yourHives() }
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { demoApiary() }
+                                }
+                            } else {
+                                yourHives()
+                                demoApiary()
+                            }
+                            Spacer(Modifier.height(24.dp))
                         }
-                        Spacer(Modifier.height(24.dp))
                     }
                 }
             }
-        }
 
-        if (!tourSeen) {
-            BeeTour(
-                steps = ApiaryTour,
-                onDone = viewModel::finishTour,
-                onFinish = {
-                    viewModel.finishTour()
-                    onOpenHive(TourIds.FIRST_DEMO_HIVE)
-                },
-            )
+            if (!tourSeen) {
+                BeeTour(
+                    steps = ApiaryTour,
+                    onDone = viewModel::finishTour,
+                    onFinish = {
+                        viewModel.finishTour()
+                        onOpenHive(TourIds.FIRST_DEMO_HIVE)
+                    },
+                )
+            }
         }
-    }
     }
 
     if (adding) {
@@ -442,7 +442,10 @@ private fun ConnectDialog(
                     )
                     OutlinedTextField(
                         code,
-                        { value -> code = value.filter(Char::isDigit).take(6); unlockMessage = null },
+                        { value ->
+                            code = value.filter(Char::isDigit).take(6)
+                            unlockMessage = null
+                        },
                         label = { Text("6-digit code") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -479,8 +482,11 @@ private fun ConnectDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(rememberLogin && canRemember, { rememberLogin = it }, enabled = canRemember)
                         Text(
-                            if (canRemember) "Remember on this device; open it next time with a Propolis code"
-                            else "Set up Propolis in the Beekeeper's Kit to remember this login",
+                            if (canRemember) {
+                                "Remember on this device; open it next time with a Propolis code"
+                            } else {
+                                "Set up Propolis in the Beekeeper's Kit to remember this login"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -491,7 +497,9 @@ private fun ConnectDialog(
                         Spacer(Modifier.width(8.dp))
                         Text("Buzzing in…")
                     }
+
                     HiveStatus.Error -> Text(hive.error ?: "Could not connect.", color = MaterialTheme.colorScheme.error)
+
                     else -> Unit
                 }
                 Text(
@@ -528,7 +536,12 @@ private fun ConnectDialog(
         dismissButton = {
             Row {
                 TextButton(onClick = onRemove) { Text("Remove", color = MaterialTheme.colorScheme.error) }
-                if (hive.remembered) TextButton(onClick = { onForget(); usePassword = true }) { Text("Forget login") }
+                if (hive.remembered) {
+                    TextButton(onClick = {
+                        onForget()
+                        usePassword = true
+                    }) { Text("Forget login") }
+                }
                 TextButton(onClick = onDismiss) { Text("Close") }
             }
         },

@@ -34,8 +34,7 @@ class Totp(
      *
      * Returns `false` for codes with the wrong length or non-digit characters.
      */
-    fun verify(code: String, epochSeconds: Long, window: Int = DEFAULT_WINDOW): Boolean =
-        matchingStep(code, epochSeconds, window) != null
+    fun verify(code: String, epochSeconds: Long, window: Int = DEFAULT_WINDOW): Boolean = matchingStep(code, epochSeconds, window) != null
 
     /**
      * Returns the time step that [code] belongs to, or `null` if it does not match

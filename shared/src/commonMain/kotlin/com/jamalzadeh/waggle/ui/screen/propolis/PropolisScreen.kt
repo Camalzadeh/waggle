@@ -249,7 +249,10 @@ private fun SealedCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         code,
-                        { code = it.filter(Char::isDigit).take(6); wrong = false },
+                        {
+                            code = it.filter(Char::isDigit).take(6)
+                            wrong = false
+                        },
                         Modifier.weight(1f).widthIn(max = 220.dp),
                         label = { Text("6-digit code") },
                         singleLine = true,
@@ -325,7 +328,12 @@ private fun SealCard(
             )
             when (seal.status) {
                 SealStatus.Waiting -> {
-                    if (seal.isDemo) PracticeCode(practiceCode) { code = practiceCode; onCodeChange() }
+                    if (seal.isDemo) {
+                        PracticeCode(practiceCode) {
+                            code = practiceCode
+                            onCodeChange()
+                        }
+                    }
                     BoxWithConstraints {
                         val ready = canApprove && code.length == 6
                         val field = @Composable { fieldModifier: Modifier ->
@@ -372,16 +380,19 @@ private fun SealCard(
                         }
                     }
                 }
+
                 SealStatus.Running -> Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(8.dp))
                     Text("Running on ${seal.hiveName}…")
                 }
+
                 SealStatus.Done, SealStatus.Failed -> Text(
                     listOfNotNull(if (seal.status == SealStatus.Done) "Done." else "Failed.", seal.output?.takeIf { it.isNotBlank() }).joinToString(" "),
                     color = tint,
                     style = MaterialTheme.typography.bodySmall,
                 )
+
                 SealStatus.Dismissed -> Unit
             }
         }

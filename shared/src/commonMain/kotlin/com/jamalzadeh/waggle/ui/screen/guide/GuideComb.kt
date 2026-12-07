@@ -156,7 +156,17 @@ private fun GuideTile(
         label = "scale",
     )
     val alpha by animateFloatAsState(if (bright) 1f else 0.26f, tween(260), label = "alpha")
-    val glow by animateFloatAsState(if (selected) 1f else if (hovered) 0.45f else 0f, tween(260), label = "glow")
+    val glow by animateFloatAsState(
+        if (selected) {
+            1f
+        } else if (hovered) {
+            0.45f
+        } else {
+            0f
+        },
+        tween(260),
+        label = "glow",
+    )
     // Cells pop in one after another when the comb first appears.
     val enter = remember { Animatable(0f) }
     LaunchedEffect(Unit) {

@@ -1,6 +1,7 @@
 package com.jamalzadeh.waggle.ui.screen.hive
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,17 +28,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AddComment
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.TextButton
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.lazy.items as pastItems
-import com.jamalzadeh.waggle.data.apiary.PastChat
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -45,9 +43,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import kotlinx.coroutines.delay
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.animation.Crossfade
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,11 +52,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jamalzadeh.waggle.data.apiary.ChatItem
+import com.jamalzadeh.waggle.data.apiary.PastChat
 import com.jamalzadeh.waggle.data.apiary.SessionState
 import com.jamalzadeh.waggle.domain.fieldguide.FieldGuide
 import com.jamalzadeh.waggle.domain.guard.GuardStats
@@ -73,6 +70,8 @@ import com.jamalzadeh.waggle.ui.components.ForagerFlight
 import com.jamalzadeh.waggle.ui.components.InfoBadge
 import com.jamalzadeh.waggle.ui.components.RobberBlocked
 import com.jamalzadeh.waggle.ui.theme.HiveColors
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.lazy.items as pastItems
 
 private val SUGGESTIONS = listOf(
     "Why is my website down?",
@@ -99,7 +98,10 @@ fun GuardBeePane(
     if (showHistory) {
         HistoryDialog(
             history,
-            onOpen = { showHistory = false; onOpenPast(it) },
+            onOpen = {
+                showHistory = false
+                onOpenPast(it)
+            },
             onForget = onForgetPast,
             onDismiss = { showHistory = false },
         )
@@ -360,7 +362,9 @@ private fun ChatRow(item: ChatItem, onOpenPropolis: () -> Unit) {
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
+
         is ChatItem.Trip -> TripRow(item)
+
         is ChatItem.RobberAlert -> Card(
             colors = CardDefaults.cardColors(containerColor = HiveColors.Sting.copy(alpha = 0.16f)),
             modifier = Modifier.fillMaxWidth(),
@@ -392,6 +396,7 @@ private fun ChatRow(item: ChatItem, onOpenPropolis: () -> Unit) {
                 }
             }
         }
+
         is ChatItem.Proposal -> Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
             modifier = Modifier.fillMaxWidth(),
@@ -408,12 +413,14 @@ private fun ChatRow(item: ChatItem, onOpenPropolis: () -> Unit) {
                 if (!item.fromEarlierLaunch) TextButton(onClick = onOpenPropolis) { Text("Propolis") }
             }
         }
+
         is ChatItem.Capped -> Text(
             "🍯 Capped ${item.turns} older turns: ~${item.tokensBefore} → ~${item.tokensAfter} tokens",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
         )
+
         is ChatItem.Answer -> Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             modifier = Modifier.fillMaxWidth(),
@@ -424,6 +431,7 @@ private fun ChatRow(item: ChatItem, onOpenPropolis: () -> Unit) {
                 HoneyMarkdown(item.text, Modifier.weight(1f))
             }
         }
+
         is ChatItem.Problem -> Text(
             item.text,
             color = MaterialTheme.colorScheme.error,
@@ -457,7 +465,13 @@ private fun TripRow(item: ChatItem.Trip) {
                 modifier = Modifier.weight(1f),
             )
             Text(
-                if (item.output == null) "flying…" else if (open) "hide" else "show",
+                if (item.output == null) {
+                    "flying…"
+                } else if (open) {
+                    "hide"
+                } else {
+                    "show"
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
             )

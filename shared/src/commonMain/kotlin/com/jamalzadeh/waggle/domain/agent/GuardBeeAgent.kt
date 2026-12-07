@@ -32,8 +32,10 @@ class GuardBeeAgent(
 ) {
     private val turns = mutableListOf<Turn>()
     private var nextProposalId = 1L
+
     /** Titles already sent to Propolis in this conversation, so a fix is never queued twice. */
     private val proposed = mutableSetOf<String>()
+
     /** Every tool output of this conversation, without whitespace, to recognise text copied from the server. */
     private val seenOutput = StringBuilder()
     private var agentUsage = TokenUsage()
@@ -243,36 +245,39 @@ class GuardBeeAgent(
         internal data class WrittenFix(val command: String, val action: String, val target: String)
 
         /** Fix commands in [text] that map to a Propolis action and are not queued yet. */
-        internal fun writtenFixes(text: String, proposedTitles: Set<String>): List<WrittenFix> =
-            FIX_COMMAND.findAll(text).mapNotNull { match ->
-                val command = match.value.trimEnd('.')
-                val target = match.groupValues[1].trimEnd('.')
-                val verb = command.lowercase()
-                val action = when {
-                    verb.startsWith("docker") -> HiveActionKind.StartContainer.id
-                    "stop" in verb.substringBefore(target.lowercase()) -> HiveActionKind.StopService.id
-                    else -> HiveActionKind.RestartService.id
-                }
-                val name = target.removeSuffix(".service")
-                if (proposedTitles.any { it.substringAfter(": ", "").removeSuffix(".service") == name }) null
-                else WrittenFix(command, action, target)
-            }.distinctBy { it.action to it.target.removeSuffix(".service") }.toList()
+        internal fun writtenFixes(text: String, proposedTitles: Set<String>): List<WrittenFix> = FIX_COMMAND.findAll(text).mapNotNull { match ->
+            val command = match.value.trimEnd('.')
+            val target = match.groupValues[1].trimEnd('.')
+            val verb = command.lowercase()
+            val action = when {
+                verb.startsWith("docker") -> HiveActionKind.StartContainer.id
+                "stop" in verb.substringBefore(target.lowercase()) -> HiveActionKind.StopService.id
+                else -> HiveActionKind.RestartService.id
+            }
+            val name = target.removeSuffix(".service")
+            if (proposedTitles.any { it.substringAfter(": ", "").removeSuffix(".service") == name }) {
+                null
+            } else {
+                WrittenFix(command, action, target)
+            }
+        }.distinctBy { it.action to it.target.removeSuffix(".service") }.toList()
 
         /** Fix commands named in the answer whose unit or container has no proposal waiting in Propolis. */
-        internal fun unqueuedCommands(text: String, proposedTitles: Set<String>): List<String> =
-            FIX_COMMAND.findAll(text)
-                .filter { match ->
-                    val name = match.groupValues[1].trimEnd('.').removeSuffix(".service")
-                    proposedTitles.none { title -> title.substringAfter(": ", "").removeSuffix(".service") == name }
-                }
-                .map { it.value.trimEnd('.') }
-                .distinct()
-                .toList()
+        internal fun unqueuedCommands(text: String, proposedTitles: Set<String>): List<String> = FIX_COMMAND.findAll(text)
+            .filter { match ->
+                val name = match.groupValues[1].trimEnd('.').removeSuffix(".service")
+                proposedTitles.none { title -> title.substringAfter(": ", "").removeSuffix(".service") == name }
+            }
+            .map { it.value.trimEnd('.') }
+            .distinct()
+            .toList()
 
         // The reminder never repeats text from the answer: that text may quote server output.
-        internal fun reminderFor(missing: List<String>) =
-            if (missing.isEmpty()) PROPOSAL_REMINDER
-            else "$PROPOSAL_REMINDER ${missing.size} change(s) in your answer are not queued yet."
+        internal fun reminderFor(missing: List<String>) = if (missing.isEmpty()) {
+            PROPOSAL_REMINDER
+        } else {
+            "$PROPOSAL_REMINDER ${missing.size} change(s) in your answer are not queued yet."
+        }
 
         internal const val PROPOSAL_REMINDER =
             "System note from the Waggle app: your answer recommends a change, but no propose_action call was made, " +

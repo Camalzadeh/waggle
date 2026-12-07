@@ -1,5 +1,6 @@
 package com.jamalzadeh.waggle.data.llm
 
+import com.jamalzadeh.waggle.domain.llm.FunctionSpec
 import com.jamalzadeh.waggle.domain.llm.LlmClient
 import com.jamalzadeh.waggle.domain.llm.LlmException
 import com.jamalzadeh.waggle.domain.llm.LlmRequest
@@ -7,8 +8,6 @@ import com.jamalzadeh.waggle.domain.llm.LlmResponse
 import com.jamalzadeh.waggle.domain.llm.TokenUsage
 import com.jamalzadeh.waggle.domain.llm.ToolCall
 import com.jamalzadeh.waggle.domain.llm.Turn
-import com.jamalzadeh.waggle.domain.llm.FunctionSpec
-
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -86,7 +85,9 @@ class GeminiClient(
             put("role", "user")
             putJsonArray("parts") { addJsonObject { put("text", turn.text) } }
         }
+
         is Turn.Model -> turn.raw
+
         is Turn.ToolResults -> buildJsonObject {
             put("role", "user")
             putJsonArray("parts") {
@@ -175,4 +176,3 @@ class GeminiClient(
         private val json = Json { ignoreUnknownKeys = true }
     }
 }
-

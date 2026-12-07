@@ -82,7 +82,6 @@ object HealthAssessment {
         }
     }
 
-    /** 100 means a calm hive; every stressed cell takes points away. */
     /**
      * Colony Vitality: the average health of every cell, capped by the worst one so a
      * single critical cell always pulls the hive into the critical band.

@@ -75,6 +75,7 @@ object InspectionDigest {
 
     fun backupLine(b: BackupCheck): String = when (b.newestFile) {
         null -> "❌ ${esc(b.folder)}: no backup files"
+
         else -> "${if ((b.ageHours ?: 0) > InspectionReport.BACKUP_STALE_HOURS) "⚠️" else "✅"} ${esc(b.folder)}: " +
             "newest ${b.ageHours} h ago, ${b.sizeBytes?.let(::humanBytes) ?: "?"}, ${b.copies} files"
     }

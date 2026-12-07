@@ -29,6 +29,5 @@ data class FoldCosts(
      * Modelled size of the summary record after folding the first [foldPoint] turns, which
      * together hold [foldedTokens] tokens: `min(cap, folded / ratio)`, or 0 before any fold.
      */
-    fun record(foldPoint: Int, foldedTokens: Double): Double =
-        if (foldPoint <= 0) 0.0 else min(capTokens, foldedTokens / seedRatio)
+    fun record(foldPoint: Int, foldedTokens: Double): Double = if (foldPoint <= 0) 0.0 else min(capTokens, foldedTokens / seedRatio)
 }

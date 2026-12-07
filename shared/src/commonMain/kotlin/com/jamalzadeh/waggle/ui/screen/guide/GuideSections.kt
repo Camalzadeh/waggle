@@ -17,9 +17,13 @@ internal enum class GuideSection(val title: String, val about: String, val tint:
 // Unknown ids land in Beekeeping, so a new entry still shows up without touching this file.
 internal fun sectionOf(id: String): GuideSection = when (id) {
     "apiary", "hive", "vitality", "demo" -> GuideSection.Hive
+
     "cpu", "memory", "disk", "load", "swap", "services", "containers", "processes",
-    "inspection", "flower-patrol", "honey-reserve" -> GuideSection.Comb
+    "inspection", "flower-patrol", "honey-reserve",
+    -> GuideSection.Comb
+
     "guard-bee", "foragers", "robber", "scent-check", "hive-memory", "capping", "night-watch" -> GuideSection.Guard
+
     else -> GuideSection.Keeping
 }
 

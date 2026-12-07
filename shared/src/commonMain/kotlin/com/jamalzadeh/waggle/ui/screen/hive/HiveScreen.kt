@@ -1,12 +1,13 @@
 package com.jamalzadeh.waggle.ui.screen.hive
 
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -27,13 +28,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.BoxWithConstraints
+import com.jamalzadeh.waggle.data.settings.WaggleSettings
 import com.jamalzadeh.waggle.ui.common.FieldGuideAction
 import com.jamalzadeh.waggle.ui.common.PropolisAction
 import com.jamalzadeh.waggle.ui.common.WaggleTopBar
 import com.jamalzadeh.waggle.ui.components.HoneycombBackground
 import com.jamalzadeh.waggle.ui.screen.apiary.ApiaryViewModel
-import com.jamalzadeh.waggle.data.settings.WaggleSettings
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf

@@ -34,6 +34,7 @@ class KitViewModel(
     fun saveTelegram(value: TelegramSettings) = settings.updateTelegram(value)
 
     private val _foundChatId = MutableStateFlow<String?>(null)
+
     /** The chat id found by [findChat], for the screen to fill in. */
     val foundChatId: StateFlow<String?> = _foundChatId.asStateFlow()
 

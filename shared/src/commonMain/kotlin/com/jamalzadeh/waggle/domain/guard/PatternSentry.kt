@@ -21,8 +21,7 @@ object PatternSentry {
 
     private data class Rule(val reason: String, val pattern: Regex)
 
-    private fun rule(reason: String, pattern: String) =
-        Rule(reason, Regex(pattern, setOf(RegexOption.IGNORE_CASE)))
+    private fun rule(reason: String, pattern: String) = Rule(reason, Regex(pattern, setOf(RegexOption.IGNORE_CASE)))
 
     private val rules = listOf(
         rule(

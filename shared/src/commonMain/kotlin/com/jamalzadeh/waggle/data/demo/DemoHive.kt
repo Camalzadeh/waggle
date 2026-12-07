@@ -5,10 +5,10 @@ import com.jamalzadeh.waggle.domain.hive.Hive
 import com.jamalzadeh.waggle.domain.inspection.InspectionScript
 import com.jamalzadeh.waggle.domain.monitor.HiveSnapshot
 import com.jamalzadeh.waggle.domain.monitor.SnapshotParser
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.time.Clock
-import kotlinx.coroutines.delay
 
 /**
  * A recorded, realistic incident that runs without any server or network, so the app can be
@@ -41,13 +41,20 @@ class DemoHive(val scenario: DemoScenario = DemoScenario.WebIncident) : Hive {
             (if (apacheStopped) 900_000 else 0) - (if (redisStarted) 190_000 else 0)
         val usedDisk = if (journalVacuumed) 29_100_000L else 37_450_000L + tick * 1_200L
         val raw = buildString {
-            appendLine("@@hostname"); appendLine("web-01")
-            appendLine("@@os"); appendLine("Ubuntu 24.04.1 LTS")
-            appendLine("@@uptime"); appendLine("${356_425 + tick * 5}.71 1401234.20")
-            appendLine("@@loadavg"); appendLine("${((if (healed) 0.6 else 3.2) + wave * 0.4).toString().take(4)} 2.10 1.05 4/312 12345")
-            appendLine("@@nproc"); appendLine("2")
-            appendLine("@@stat1"); appendLine("cpu  1000 0 500 8000 500 0 0 0 0 0")
-            appendLine("@@stat2"); appendLine("cpu  ${1000 + cpuBusy * 3 / 4} 0 ${500 + cpuBusy / 4} ${8000 + (1000 - cpuBusy) / 2} ${500 + (1000 - cpuBusy) / 2} 0 0 0 0 0")
+            appendLine("@@hostname")
+            appendLine("web-01")
+            appendLine("@@os")
+            appendLine("Ubuntu 24.04.1 LTS")
+            appendLine("@@uptime")
+            appendLine("${356_425 + tick * 5}.71 1401234.20")
+            appendLine("@@loadavg")
+            appendLine("${((if (healed) 0.6 else 3.2) + wave * 0.4).toString().take(4)} 2.10 1.05 4/312 12345")
+            appendLine("@@nproc")
+            appendLine("2")
+            appendLine("@@stat1")
+            appendLine("cpu  1000 0 500 8000 500 0 0 0 0 0")
+            appendLine("@@stat2")
+            appendLine("cpu  ${1000 + cpuBusy * 3 / 4} 0 ${500 + cpuBusy / 4} ${8000 + (1000 - cpuBusy) / 2} ${500 + (1000 - cpuBusy) / 2} 0 0 0 0 0")
             appendLine("@@meminfo")
             appendLine("MemTotal:        4000000 kB")
             appendLine("MemAvailable:     $memAvailable kB")
@@ -79,7 +86,9 @@ class DemoHive(val scenario: DemoScenario = DemoScenario.WebIncident) : Hive {
         val output = when {
             command.startsWith(InspectionScript.FIRST_LINE) ->
                 DemoInspection.output(scenario, shopUp = nginxRestarted, redisUp = redisStarted, now = Clock.System.now().epochSeconds)
+
             scenario == DemoScenario.WebIncident -> respond(command)
+
             else -> scenario.respond(command)
         }
         return when {
@@ -91,34 +100,56 @@ class DemoHive(val scenario: DemoScenario = DemoScenario.WebIncident) : Hive {
 
     private fun respond(command: String): String? = when {
         command.startsWith("df -h") -> if (journalVacuumed) DF_AFTER else DF_BEFORE
+
         command.startsWith("du -xh") && "'/var/log'" in command -> DU_VAR_LOG
+
         command.startsWith("du -xh") && "'/var'" in command -> DU_VAR
+
         command.startsWith("du -xh") -> DU_ROOT
+
         command == "free -m" -> free()
+
         command.startsWith("ps -eo") -> ps()
+
         command.startsWith("systemctl list-units --state=failed") ->
             if (nginxRestarted) "0 loaded units listed." else FAILED_UNITS
+
         command.startsWith("systemctl status 'nginx") -> if (nginxRestarted) NGINX_OK else NGINX_STATUS
+
         command.startsWith("systemctl status 'apache2") ->
             if (apacheStopped) "○ apache2.service - The Apache HTTP Server\n     Active: inactive (dead)" else APACHE_STATUS
+
         command.startsWith("systemctl status") -> {
             val unit = command.substringAfter("'", "").substringBefore("'").removeSuffix(".service")
-            if (unit in KNOWN_UNITS) "● $unit.service\n     Active: active (running) since Sat 2026-12-06 08:01:55 UTC; 2h 14min ago"
-            else "Unit $unit.service could not be found."
+            if (unit in KNOWN_UNITS) {
+                "● $unit.service\n     Active: active (running) since Sat 2026-12-06 08:01:55 UTC; 2h 14min ago"
+            } else {
+                "Unit $unit.service could not be found."
+            }
         }
+
         command.startsWith("journalctl -u 'nginx") -> NGINX_STATUS.substringAfter("\n\n")
+
         command.startsWith("journalctl -u 'php") -> PHP_LOGS
+
         command.startsWith("journalctl -u") -> "-- No entries --"
+
         command.startsWith("journalctl -p err") -> RECENT_ERRORS
+
         command.startsWith("(ss -tulpn") -> if (apacheStopped) PORTS.replace("apache2\",pid=2211", if (nginxRestarted) "nginx\",pid=2301" else "-") else PORTS
+
         command.startsWith("docker ps") ->
             if (redisStarted) CONTAINERS.replace("Exited (137) 2 hours ago", "Up 5 seconds") else CONTAINERS
+
         command.startsWith("docker logs --tail 40 'redis'") -> REDIS_LOGS
+
         command.startsWith("docker logs") -> "(no recent log lines)"
+
         command.contains("systemctl stop 'apache2") -> {
             apacheStopped = true
             ""
         }
+
         command.contains("systemctl restart 'nginx") -> {
             if (apacheStopped) {
                 nginxRestarted = true
@@ -127,20 +158,25 @@ class DemoHive(val scenario: DemoScenario = DemoScenario.WebIncident) : Hive {
                 "Job for nginx.service failed because the control process exited with error code."
             }
         }
+
         command.contains("journalctl --vacuum-size") -> {
             journalVacuumed = true
             "Vacuuming done, freed 6.1G of archived journals from /var/log/journal/3f2a."
         }
+
         command.startsWith("docker start") -> {
             redisStarted = true
             "redis"
         }
+
         command.contains("systemctl restart") || command.contains("systemctl stop") -> {
             // Like a real server: only units that exist on web-01 can be restarted or stopped.
             val unit = command.substringAfter("'", "").substringBefore("'")
             if (unit.removeSuffix(".service") in KNOWN_UNITS) "" else "Failed to ${if ("systemctl stop" in command) "stop" else "restart"} $unit: Unit $unit not found."
         }
+
         command.contains("apt-get clean") -> ""
+
         else -> null
     }
 

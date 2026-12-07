@@ -60,7 +60,9 @@ data class InspectionReport(
             sites.forEach { site ->
                 when {
                     site.status == null -> add(Finding(FindingLevel.Problem, "${site.host} does not answer"))
+
                     !site.isUp -> add(Finding(FindingLevel.Problem, "${site.host} answers HTTP ${site.status}"))
+
                     (site.seconds ?: 0.0) > SLOW_SECONDS ->
                         add(Finding(FindingLevel.Warning, "${site.host} is slow: ${formatSeconds(site.seconds!!)}"))
                 }

@@ -37,11 +37,15 @@ data class StoredChat(
 ) {
     companion object {
         const val VERSION = 1
+
         /** The log keeps the newest items only; the model's memory is bounded by folding. */
         const val MAX_ITEMS = 300
         private const val MAX_OUTPUT_CHARS = 6000
 
-        private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
+        private val json = Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = false
+        }
 
         fun decode(text: String?): StoredChat? = text?.let {
             runCatching { json.decodeFromString(serializer(), it) }.getOrNull()?.takeIf { chat -> chat.version == VERSION }
@@ -60,13 +64,16 @@ data class StoredChat(
 
         private fun ChatItem.stored(): StoredItem = when (this) {
             is ChatItem.Question -> StoredItem("question", text = text)
+
             is ChatItem.Trip -> StoredItem("trip", tool = tool, beeName = beeName, args = args, text = output?.take(MAX_OUTPUT_CHARS))
+
             is ChatItem.RobberAlert -> StoredItem(
                 "robber",
                 tool = source,
                 layer = layer,
                 lines = lines.map { StoredLine(it.lineNumber, it.line, it.reason) },
             )
+
             is ChatItem.Proposal -> StoredItem(
                 "proposal",
                 tool = proposal.kind.id,
@@ -74,8 +81,11 @@ data class StoredChat(
                 text = proposal.reason,
                 number = proposal.id,
             )
+
             is ChatItem.Capped -> StoredItem("capped", numbers = listOf(turns, tokensBefore, tokensAfter))
+
             is ChatItem.Answer -> StoredItem("answer", text = text)
+
             is ChatItem.Problem -> StoredItem("problem", text = text)
         }
     }
@@ -85,19 +95,26 @@ data class StoredChat(
         val key = firstKey + index
         when (item.kind) {
             "question" -> ChatItem.Question(key, item.text.orEmpty())
+
             "trip" -> ChatItem.Trip(key, item.tool.orEmpty(), item.beeName.orEmpty(), item.args, item.text)
+
             "robber" -> ChatItem.RobberAlert(
                 key,
                 item.tool.orEmpty(),
                 item.lines.map { Quarantined(it.number, it.line, it.reason) },
                 item.layer.orEmpty(),
             )
+
             "proposal" -> HiveActionKind.fromId(item.tool.orEmpty())?.let { kind ->
                 ChatItem.Proposal(key, ActionProposal(item.number ?: 0, kind, item.target, item.text.orEmpty()), fromEarlierLaunch = true)
             }
+
             "capped" -> item.numbers.takeIf { it.size == 3 }?.let { ChatItem.Capped(key, it[0], it[1], it[2]) }
+
             "answer" -> ChatItem.Answer(key, item.text.orEmpty())
+
             "problem" -> ChatItem.Problem(key, item.text.orEmpty())
+
             else -> null
         }
     }
@@ -112,8 +129,7 @@ data class PastChat(val id: String, val title: String, val date: String, val que
         private val json = Json { ignoreUnknownKeys = true }
         private val listSerializer = kotlinx.serialization.builtins.ListSerializer(serializer())
 
-        fun decodeList(text: String?): List<PastChat> =
-            text?.let { runCatching { json.decodeFromString(listSerializer, it) }.getOrNull() }.orEmpty()
+        fun decodeList(text: String?): List<PastChat> = text?.let { runCatching { json.decodeFromString(listSerializer, it) }.getOrNull() }.orEmpty()
 
         fun encodeList(list: List<PastChat>): String = json.encodeToString(listSerializer, list)
     }

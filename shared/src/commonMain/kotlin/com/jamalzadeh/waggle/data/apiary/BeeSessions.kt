@@ -4,6 +4,7 @@ import com.jamalzadeh.waggle.data.demo.DemoScenario
 import com.jamalzadeh.waggle.data.demo.ScriptedBee
 import com.jamalzadeh.waggle.data.llm.LlmFactory
 import com.jamalzadeh.waggle.data.settings.WaggleSettings
+import com.jamalzadeh.waggle.data.telegram.localDate
 import com.jamalzadeh.waggle.domain.agent.ActionProposal
 import com.jamalzadeh.waggle.domain.agent.AgentEvent
 import com.jamalzadeh.waggle.domain.agent.AgentMemory
@@ -14,6 +15,7 @@ import com.jamalzadeh.waggle.domain.fieldguide.FieldGuide
 import com.jamalzadeh.waggle.domain.guard.GuardBee
 import com.jamalzadeh.waggle.domain.guard.GuardStats
 import com.jamalzadeh.waggle.domain.guard.Quarantined
+import com.jamalzadeh.waggle.domain.guard.fold.SurvivalCurve
 import com.jamalzadeh.waggle.domain.llm.TokenUsage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -22,9 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import com.jamalzadeh.waggle.data.telegram.localDate
 import kotlin.time.Clock
-import com.jamalzadeh.waggle.domain.guard.fold.SurvivalCurve
 
 /** One line in the Guard Bee conversation. */
 sealed interface ChatItem {
@@ -84,6 +84,7 @@ class BeeSession(
     private var builtBrain: String? = null
 
     private val _history = MutableStateFlow(PastChat.decodeList(settings.loadPastIndex(hiveId)))
+
     /** Earlier conversations on this hive, newest first. */
     val history: StateFlow<List<PastChat>> = _history.asStateFlow()
 
@@ -175,8 +176,7 @@ class BeeSession(
         _state.value = SessionState(brain = _state.value.brain, isScripted = _state.value.isScripted)
     }
 
-    private fun lengthOf(memory: AgentMemory?): Int =
-        memory?.fold?.rounds?.size?.coerceAtMost(SurvivalCurve.MAX_TURNS) ?: 0
+    private fun lengthOf(memory: AgentMemory?): Int = memory?.fold?.rounds?.size?.coerceAtMost(SurvivalCurve.MAX_TURNS) ?: 0
 
     private fun updateHistory(list: List<PastChat>) {
         settings.savePastIndex(hiveId, if (list.isEmpty()) null else PastChat.encodeList(list))
@@ -199,10 +199,12 @@ class BeeSession(
     private fun handle(event: AgentEvent) {
         when (event) {
             is AgentEvent.Thinking -> Unit
+
             is AgentEvent.ForagerOut -> {
                 add(ChatItem.Trip(nextKey++, event.tool, FieldGuide.foragerName(event.tool), event.args))
                 _state.update { it.copy(activeForager = FieldGuide.foragerName(event.tool)) }
             }
+
             is AgentEvent.ForagerBack -> _state.update { state ->
                 val index = state.items.indexOfLast { it is ChatItem.Trip && it.tool == event.tool && it.output == null }
                 val items = if (index < 0) {
@@ -214,17 +216,23 @@ class BeeSession(
                 }
                 state.copy(items = items, activeForager = null)
             }
+
             is AgentEvent.IntruderBlocked -> {
                 add(ChatItem.RobberAlert(nextKey++, FieldGuide.foragerName(event.source), event.lines, event.layer))
                 _state.update { it.copy(robbersBlocked = it.robbersBlocked + event.lines.size) }
             }
+
             is AgentEvent.Proposed -> {
                 apiary.propose(hiveId, event.proposal)
                 add(ChatItem.Proposal(nextKey++, event.proposal))
             }
+
             is AgentEvent.ContextFolded -> if (event.turnsFolded > 0) add(ChatItem.Capped(nextKey++, event.turnsFolded, event.tokensBefore, event.tokensAfter))
+
             is AgentEvent.Answer -> add(ChatItem.Answer(nextKey++, event.text))
+
             is AgentEvent.Failed -> add(ChatItem.Problem(nextKey++, event.message))
+
             is AgentEvent.Usage -> _state.update { it.copy(agentUsage = event.agent) }
         }
     }
@@ -235,7 +243,12 @@ class BeeSession(
         val key = ai to hive
         if (agent != null && builtFor == key) return agent
         // A new model or a reconnected hive continues the same conversation.
-        if (!_state.value.isScripted) agent?.snapshot()?.let { storedMemory = it; storedBrain = builtBrain }
+        if (!_state.value.isScripted) {
+            agent?.snapshot()?.let {
+                storedMemory = it
+                storedBrain = builtBrain
+            }
+        }
         val state = apiary.state(hiveId)
         val realLlm = llmFactory.agent(ai)
         val llm = realLlm ?: if (state?.isDemo == true) ScriptedBee(state.scenario ?: DemoScenario.WebIncident) else return null

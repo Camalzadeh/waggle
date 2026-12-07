@@ -94,8 +94,11 @@ fun InspectionPane(
             Header(state.running, live, onInspect)
             when {
                 !live -> Hint("Connect to ${hive.name} first. The inspection runs on the server over SSH.")
+
                 report == null && state.error != null -> Hint(state.error)
+
                 report == null -> Hint("The foragers are walking every frame…")
+
                 else -> {
                     state.error?.let { Text(it, color = HiveColors.Sting, style = MaterialTheme.typography.bodySmall) }
                     FindingsCard(report)
@@ -107,8 +110,14 @@ fun InspectionPane(
                     )
                     if (twoColumns) {
                         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { cards[0](); cards[2]() }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { cards[1](); cards[3]() }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                cards[0]()
+                                cards[2]()
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                cards[1]()
+                                cards[3]()
+                            }
                         }
                     } else {
                         cards.forEach { it() }
@@ -192,8 +201,11 @@ private fun SitesCard(
 ) = Section(FieldGuide.FlowerPatrol, BeeRole.Forager) {
     if (report.sites.isEmpty()) {
         Text(
-            if (editable) "Add a website. It is checked from the server: does it answer, how fast, and when does the certificate end."
-            else "This demo hive has no websites.",
+            if (editable) {
+                "Add a website. It is checked from the server: does it answer, how fast, and when does the certificate end."
+            } else {
+                "This demo hive has no websites."
+            },
             style = MaterialTheme.typography.bodySmall,
         )
     }
@@ -212,7 +224,10 @@ private fun SitesCard(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 text,
-                { text = it; bad = false },
+                {
+                    text = it
+                    bad = false
+                },
                 Modifier.weight(1f),
                 label = { Text("example.com") },
                 singleLine = true,
@@ -293,45 +308,50 @@ private fun SecurityCard(report: InspectionReport) = Section(FieldGuide.NightWat
 }
 
 @Composable
-private fun BackupCard(report: InspectionReport, editable: Boolean, folder: String?, onSet: (String) -> Boolean) =
-    Section(FieldGuide.HoneyReserve, BeeRole.Queen) {
-        val b = report.backup
-        if (b == null) {
-            Text(
-                if (editable) "Choose the folder your backups land in, and Waggle reports the newest file every time."
-                else "This demo hive keeps no backups.",
-                style = MaterialTheme.typography.bodySmall,
-            )
-        } else {
-            Text(b.folder, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelMedium)
-            if (b.newestFile == null) {
-                Text("No backup files here.", color = HiveColors.Sting)
+private fun BackupCard(report: InspectionReport, editable: Boolean, folder: String?, onSet: (String) -> Boolean) = Section(FieldGuide.HoneyReserve, BeeRole.Queen) {
+    val b = report.backup
+    if (b == null) {
+        Text(
+            if (editable) {
+                "Choose the folder your backups land in, and Waggle reports the newest file every time."
             } else {
-                Stat("Newest", b.newestFile)
-                Stat("Age", "${b.ageHours} h", warn = (b.ageHours ?: 0) > InspectionReport.BACKUP_STALE_HOURS)
-                Stat("Size", b.sizeBytes?.let(InspectionDigest::humanBytes) ?: "?")
-                Stat("Files", b.copies.toString())
-            }
-        }
-        if (editable) {
-            var text by remember(folder) { mutableStateOf(folder.orEmpty()) }
-            var bad by remember { mutableStateOf(false) }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    text,
-                    { text = it; bad = false },
-                    Modifier.weight(1f),
-                    label = { Text("Backup folder, e.g. /srv/backups") },
-                    singleLine = true,
-                    isError = bad,
-                    supportingText = if (bad) ({ Text("Use an absolute path with letters, digits, . _ - and /") }) else null,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { bad = !onSet(text) }),
-                )
-                OutlinedButton(onClick = { bad = !onSet(text) }, enabled = text.trim() != folder.orEmpty()) { Text("Save") }
-            }
+                "This demo hive keeps no backups."
+            },
+            style = MaterialTheme.typography.bodySmall,
+        )
+    } else {
+        Text(b.folder, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelMedium)
+        if (b.newestFile == null) {
+            Text("No backup files here.", color = HiveColors.Sting)
+        } else {
+            Stat("Newest", b.newestFile)
+            Stat("Age", "${b.ageHours} h", warn = (b.ageHours ?: 0) > InspectionReport.BACKUP_STALE_HOURS)
+            Stat("Size", b.sizeBytes?.let(InspectionDigest::humanBytes) ?: "?")
+            Stat("Files", b.copies.toString())
         }
     }
+    if (editable) {
+        var text by remember(folder) { mutableStateOf(folder.orEmpty()) }
+        var bad by remember { mutableStateOf(false) }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                text,
+                {
+                    text = it
+                    bad = false
+                },
+                Modifier.weight(1f),
+                label = { Text("Backup folder, e.g. /srv/backups") },
+                singleLine = true,
+                isError = bad,
+                supportingText = if (bad) ({ Text("Use an absolute path with letters, digits, . _ - and /") }) else null,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { bad = !onSet(text) }),
+            )
+            OutlinedButton(onClick = { bad = !onSet(text) }, enabled = text.trim() != folder.orEmpty()) { Text("Save") }
+        }
+    }
+}
 
 @Composable
 private fun TelegramCard(state: InspectionState, ready: Boolean, onSend: () -> Unit) {
@@ -342,8 +362,11 @@ private fun TelegramCard(state: InspectionState, ready: Boolean, onSend: () -> U
                 InfoBadge(FieldGuide.WaggleDance.name, FieldGuide.WaggleDance.onYourServer)
             }
             Text(
-                if (ready) "Send this inspection to your Telegram now. In the Beekeeper's Kit you can also have it sent every day at an hour you pick."
-                else "Connect Waggle Dance in the Beekeeper's Kit to get this report on Telegram, now or every day.",
+                if (ready) {
+                    "Send this inspection to your Telegram now. In the Beekeeper's Kit you can also have it sent every day at an hour you pick."
+                } else {
+                    "Connect Waggle Dance in the Beekeeper's Kit to get this report on Telegram, now or every day."
+                },
                 style = MaterialTheme.typography.bodySmall,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

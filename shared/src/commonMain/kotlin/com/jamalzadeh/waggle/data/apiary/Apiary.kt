@@ -1,11 +1,7 @@
 package com.jamalzadeh.waggle.data.apiary
 
-import com.jamalzadeh.waggle.data.demo.DemoInspection
-import com.jamalzadeh.waggle.domain.inspection.InspectionParser
-import com.jamalzadeh.waggle.domain.inspection.InspectionReport
-import com.jamalzadeh.waggle.domain.inspection.InspectionScript
-
 import com.jamalzadeh.waggle.data.demo.DemoHive
+import com.jamalzadeh.waggle.data.demo.DemoInspection
 import com.jamalzadeh.waggle.data.demo.DemoScenario
 import com.jamalzadeh.waggle.data.hive.SshHive
 import com.jamalzadeh.waggle.data.settings.WaggleSettings
@@ -13,14 +9,15 @@ import com.jamalzadeh.waggle.domain.agent.ActionProposal
 import com.jamalzadeh.waggle.domain.hive.AuthMethod
 import com.jamalzadeh.waggle.domain.hive.Hive
 import com.jamalzadeh.waggle.domain.hive.HiveProfile
-import com.jamalzadeh.waggle.domain.hive.SshClient
 import com.jamalzadeh.waggle.domain.hive.KnownHosts
-import com.jamalzadeh.waggle.domain.hive.SshConfig
-import com.jamalzadeh.waggle.domain.hive.SshPromptResponder
 import com.jamalzadeh.waggle.domain.hive.NoVault
 import com.jamalzadeh.waggle.domain.hive.SecretVault
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
+import com.jamalzadeh.waggle.domain.hive.SshClient
+import com.jamalzadeh.waggle.domain.hive.SshConfig
+import com.jamalzadeh.waggle.domain.hive.SshPromptResponder
+import com.jamalzadeh.waggle.domain.inspection.InspectionParser
+import com.jamalzadeh.waggle.domain.inspection.InspectionReport
+import com.jamalzadeh.waggle.domain.inspection.InspectionScript
 import com.jamalzadeh.waggle.domain.monitor.HealthAssessment
 import com.jamalzadeh.waggle.domain.monitor.HiveSnapshot
 import com.jamalzadeh.waggle.domain.propolis.ApprovalGate
@@ -38,6 +35,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlin.time.Clock
 
 enum class HiveStatus { Offline, Connecting, Live, Error }
@@ -344,11 +343,9 @@ class Apiary(
         HiveState(it.id, it.hostname, isDemo = true, status = HiveStatus.Connecting, scenario = it)
     }
 
-    private fun updateHive(id: String, change: (HiveState) -> HiveState) =
-        _hives.update { list -> list.map { if (it.id == id) change(it) else it } }
+    private fun updateHive(id: String, change: (HiveState) -> HiveState) = _hives.update { list -> list.map { if (it.id == id) change(it) else it } }
 
-    private fun updateSeal(key: Long, change: (Seal) -> Seal) =
-        _seals.update { list -> list.map { if (it.key == key) change(it) else it } }
+    private fun updateSeal(key: Long, change: (Seal) -> Seal) = _seals.update { list -> list.map { if (it.key == key) change(it) else it } }
 
     private fun friendlyError(e: Exception): String {
         val message = e.message.orEmpty()

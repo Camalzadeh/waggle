@@ -106,6 +106,7 @@ class OpenAiCompatibleClient(
                 put("content", turn.text)
             },
         )
+
         is Turn.Model -> listOf(
             buildJsonObject {
                 put("role", "assistant")
@@ -126,6 +127,7 @@ class OpenAiCompatibleClient(
                 }
             },
         )
+
         is Turn.ToolResults -> turn.results.mapIndexed { index, result ->
             buildJsonObject {
                 put("role", "tool")

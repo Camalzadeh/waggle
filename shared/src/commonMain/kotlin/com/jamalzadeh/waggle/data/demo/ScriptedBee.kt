@@ -7,10 +7,10 @@ import com.jamalzadeh.waggle.domain.llm.TokenUsage
 import com.jamalzadeh.waggle.domain.llm.ToolCall
 import com.jamalzadeh.waggle.domain.llm.Turn
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.putJsonObject
 
 /**

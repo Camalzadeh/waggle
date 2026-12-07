@@ -39,6 +39,7 @@ class PropolisViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, settings.propolisSecret.value?.let(::enrollmentFor))
 
     private val _pending = MutableStateFlow<Enrollment?>(null)
+
     /** A new secret being set up: it is saved only after the phone proves it has it. */
     val pending: StateFlow<Enrollment?> = _pending.asStateFlow()
 
@@ -49,6 +50,7 @@ class PropolisViewModel(
     val qrVisible: StateFlow<Boolean> = _qrVisible.asStateFlow()
 
     private val _demoCode = MutableStateFlow(apiary.currentDemoCode())
+
     /** Live practice code for Demo Apiary seals. It only opens demo seals. */
     val demoCode: StateFlow<String> = _demoCode.asStateFlow()
 
@@ -106,11 +108,14 @@ class PropolisViewModel(
             val seal = apiary.seals.value.firstOrNull { it.key == key }
             _notice.value = when (apiary.approveSeal(key, code.filter { it.isDigit() })) {
                 ApprovalResult.Approved, ApprovalResult.Gone -> null
+
                 ApprovalResult.WrongCode -> SealNotice(key, "Not accepted. Type the newest code; each code works once.")
+
                 ApprovalResult.LockedOut -> SealNotice(
                     key,
                     "Too many wrong codes. Propolis is closed for ${seal?.let(apiary::lockedForSeconds) ?: ApprovalGate.LOCK_SECONDS} s.",
                 )
+
                 ApprovalResult.NotSetUp -> SealNotice(key, "Set up Propolis first (the card above).")
             }
         }
@@ -127,6 +132,5 @@ class PropolisViewModel(
         return digits.length == 6 && Totp(Base32.decode(secret)).matchingStep(digits, Clock.System.now().epochSeconds, 1) != null
     }
 
-    private fun enrollmentFor(secret: String) =
-        Enrollment(secret, TotpEnrollment.otpauthUri(Base32.decode(secret), account = "beekeeper"))
+    private fun enrollmentFor(secret: String) = Enrollment(secret, TotpEnrollment.otpauthUri(Base32.decode(secret), account = "beekeeper"))
 }

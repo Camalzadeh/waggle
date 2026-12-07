@@ -109,7 +109,12 @@ class FoldPlannerTest {
         assertEquals(
             0,
             FoldPlanner.planLabels(
-                turns(7, 200), 0, costs, shareGpt, record = constRecord(), recordAfterFold = carried,
+                turns(7, 200),
+                0,
+                costs,
+                shareGpt,
+                record = constRecord(),
+                recordAfterFold = carried,
             ),
         )
     }
@@ -118,8 +123,12 @@ class FoldPlannerTest {
     fun cheaperArrivalIsNotAlwaysTheBetterOne() {
         val growing: RecordAfterFold = { before, _, _, new -> before + 40 + 0.20 * new }
         val decision = FoldPlanner.planLabels(
-            turns(7, 150), 0, FoldCosts(foldCall = 400.0), SurvivalCurve.shareGpt(),
-            record = constRecord(), recordAfterFold = growing,
+            turns(7, 150),
+            0,
+            FoldCosts(foldCall = 400.0),
+            SurvivalCurve.shareGpt(),
+            record = constRecord(),
+            recordAfterFold = growing,
         )
         assertEquals(0, decision)
     }

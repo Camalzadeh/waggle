@@ -31,8 +31,7 @@ object FoldReplay {
     }
 
     /** Fixed window: everything older than the last [FoldCosts.window] turns is folded every turn. */
-    fun fixed(turnTokens: List<Double>, costs: FoldCosts = FoldCosts()): ReplayRun =
-        replay(turnTokens, costs) { t, _ -> max(0, t - costs.window) }
+    fun fixed(turnTokens: List<Double>, costs: FoldCosts = FoldCosts()): ReplayRun = replay(turnTokens, costs) { t, _ -> max(0, t - costs.window) }
 
     /** Adaptive: [FoldPlanner.plan] decides the fold point on every turn. */
     fun adaptive(
@@ -100,9 +99,7 @@ object FoldReplay {
         return total
     }
 
-    private fun screenCost(tokens: List<Double>, turn: Int, folded: Int, costs: FoldCosts): Double =
-        costs.base + costs.record(folded, sum(tokens, 0, folded)) + sum(tokens, folded, turn)
+    private fun screenCost(tokens: List<Double>, turn: Int, folded: Int, costs: FoldCosts): Double = costs.base + costs.record(folded, sum(tokens, 0, folded)) + sum(tokens, folded, turn)
 
-    private fun foldCost(tokens: List<Double>, from: Int, to: Int, costs: FoldCosts): Double =
-        costs.foldCall + costs.record(from, sum(tokens, 0, from)) + sum(tokens, from, to)
+    private fun foldCost(tokens: List<Double>, from: Int, to: Int, costs: FoldCosts): Double = costs.foldCall + costs.record(from, sum(tokens, 0, from)) + sum(tokens, from, to)
 }
