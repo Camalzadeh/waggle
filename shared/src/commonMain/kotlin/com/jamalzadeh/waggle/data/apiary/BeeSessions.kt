@@ -125,7 +125,7 @@ class BeeSession(
                 apiary.propose(hiveId, event.proposal)
                 add(ChatItem.Proposal(nextKey++, event.proposal))
             }
-            is AgentEvent.ContextFolded -> add(ChatItem.Capped(nextKey++, event.turnsFolded, event.tokensBefore, event.tokensAfter))
+            is AgentEvent.ContextFolded -> if (event.turnsFolded > 0) add(ChatItem.Capped(nextKey++, event.turnsFolded, event.tokensBefore, event.tokensAfter))
             is AgentEvent.Answer -> add(ChatItem.Answer(nextKey++, event.text))
             is AgentEvent.Failed -> add(ChatItem.Problem(nextKey++, event.message))
             is AgentEvent.Usage -> _state.update { it.copy(agentUsage = event.agent) }
@@ -147,7 +147,7 @@ class BeeSession(
             llm = llm,
             hive = hive,
             guard = newGuard,
-            folder = if (realLlm != null) SurvivalContextFolder() else NoFolding,
+            folder = if (realLlm != null) SurvivalContextFolder(settings.foldMemory) else NoFolding,
         )
         builtFor = key
         _state.update { it.copy(brain = if (realLlm != null) "${ai.provider.title} · ${ai.model}" else "Demo bee (recorded)", isScripted = realLlm == null) }

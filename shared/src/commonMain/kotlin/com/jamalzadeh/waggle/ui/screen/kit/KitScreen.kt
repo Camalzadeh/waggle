@@ -165,6 +165,12 @@ private fun BrainSection(ai: AiSettings, onSelect: (AiProvider) -> Unit, onSave:
                 { baseUrl = it.trim() },
                 label = { Text("Base URL, e.g. http://localhost:11434/v1 for Ollama") },
                 singleLine = true,
+                isError = sendsKeyInClear(baseUrl),
+                supportingText = if (sendsKeyInClear(baseUrl)) {
+                    { Text("Plain http to another machine sends your API key and server logs unencrypted. Use https.") }
+                } else {
+                    null
+                },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -292,4 +298,11 @@ private fun KitSection(title: String, infoTitle: String, info: String, content: 
             content()
         }
     }
+}
+
+/** True for an `http://` URL that does not point at this device. */
+internal fun sendsKeyInClear(url: String): Boolean {
+    if (!url.startsWith("http://", ignoreCase = true)) return false
+    val host = url.substringAfter("://").substringBefore('/').substringBefore('?').substringBeforeLast(':').removeSurrounding("[", "]").lowercase()
+    return host !in setOf("localhost", "127.0.0.1", "::1", "10.0.2.2") && !host.endsWith(".localhost")
 }

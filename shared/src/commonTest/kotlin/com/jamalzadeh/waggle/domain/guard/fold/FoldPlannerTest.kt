@@ -35,6 +35,23 @@ class FoldPlannerTest {
         }
     }
 
+    /** The worked example of Section 4: a five-message conversation, checked against `foldsim.py`. */
+    @Test
+    fun workedExampleShortTurnsHold() {
+        val d = FoldPlanner.plan(turns(4, 600), 0, costs, SurvivalCurve.step(5), record = constRecord(81.0))
+        assertEquals(0, d.foldThrough)
+        assertTrue(abs(d.chosen - 9442.0) < 1.0, "chosen ${d.chosen}")
+        assertTrue(abs(d.byOpening.getValue(1) - 10284.0) < 1.0, "fold through 1 ${d.byOpening[1]}")
+    }
+
+    @Test
+    fun workedExampleLongTurnsFold() {
+        val d = FoldPlanner.plan(turns(4, 2000), 0, costs, SurvivalCurve.step(5), record = constRecord(81.0))
+        assertEquals(1, d.foldThrough)
+        assertTrue(abs(d.chosen - 21484.0) < 1.0, "chosen ${d.chosen}")
+        assertTrue(abs(d.holding - 22042.0) < 1.0, "holding ${d.holding}")
+    }
+
     @Test
     fun insideTheWindowNoDecisionExists() {
         for (n in 1..3) {

@@ -41,9 +41,9 @@ class KitViewModel(
         _telegramStatus.value = "Looking for your chat..."
         viewModelScope.launch {
             dance.findChatId(botToken).fold(
-                onSuccess = {
-                    _foundChatId.value = it
-                    _telegramStatus.value = "Found your chat. Turn the dance on, or send a test."
+                onSuccess = { chat ->
+                    _foundChatId.value = chat.id
+                    _telegramStatus.value = "Found the chat \"${chat.title}\". If that is not you, send your bot a message and tap again."
                 },
                 onFailure = { _telegramStatus.value = it.message },
             )

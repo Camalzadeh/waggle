@@ -2,6 +2,7 @@ package com.jamalzadeh.waggle.domain.guard
 
 import com.jamalzadeh.waggle.domain.guard.fold.FoldCosts
 import com.jamalzadeh.waggle.domain.guard.fold.FoldPlanner
+import com.jamalzadeh.waggle.domain.guard.fold.FoldDecision
 import com.jamalzadeh.waggle.domain.guard.fold.FoldReplay
 import com.jamalzadeh.waggle.domain.guard.fold.ReplayRun
 import com.jamalzadeh.waggle.domain.guard.fold.SurvivalCurve
@@ -123,7 +124,12 @@ class GuardBee(
     }
 
     private suspend fun maybeFold() {
-        val decision = FoldPlanner.plan(itemTokens.toList(), folded, costs, survival)
+        val decision = if (itemTokens.size > SurvivalCurve.MAX_TURNS) {
+            // Past the planner's horizon: keep only the verbatim window, as the paper's deployment does.
+            FoldDecision(foldThrough = itemTokens.size - costs.window, heldAt = folded)
+        } else {
+            FoldPlanner.plan(itemTokens.toList(), folded, costs, survival)
+        }
         if (!decision.folds) return
         val newlyFolded = items.subList(folded, decision.foldThrough).joinToString("\n")
         record = if (classifier != null) {

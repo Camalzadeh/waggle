@@ -10,7 +10,13 @@ sealed interface AgentEvent {
     data class ForagerBack(val tool: String, val output: String) : AgentEvent
     data class IntruderBlocked(val source: String, val lines: List<Quarantined>, val layer: String) : AgentEvent
     data class Proposed(val proposal: ActionProposal) : AgentEvent
-    data class ContextFolded(val turnsFolded: Int, val tokensBefore: Int, val tokensAfter: Int) : AgentEvent
+    data class ContextFolded(
+        val turnsFolded: Int,
+        val tokensBefore: Int,
+        val tokensAfter: Int,
+        /** Tokens spent by the summarisation call itself. */
+        val usage: TokenUsage = TokenUsage(),
+    ) : AgentEvent
     data class Answer(val text: String) : AgentEvent
     data class Failed(val message: String) : AgentEvent
     data class Usage(val agent: TokenUsage, val guard: TokenUsage) : AgentEvent

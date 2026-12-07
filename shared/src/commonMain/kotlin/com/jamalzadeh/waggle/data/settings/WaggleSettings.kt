@@ -3,6 +3,7 @@ package com.jamalzadeh.waggle.data.settings
 import com.russhwolf.settings.Settings
 import com.jamalzadeh.waggle.data.llm.GeminiClient
 import com.jamalzadeh.waggle.data.llm.OpenAiCompatibleClient
+import com.jamalzadeh.waggle.domain.agent.FoldMemory
 import com.jamalzadeh.waggle.domain.hive.HiveProfile
 import com.jamalzadeh.waggle.domain.hive.KnownHosts
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -116,6 +117,33 @@ class WaggleSettings(private val settings: Settings = Settings()) {
         get() = settings.getLong(KEY_PROPOLIS_STEP, Long.MIN_VALUE)
         set(value) = settings.putLong(KEY_PROPOLIS_STEP, value)
 
+    /** What the context folder has learnt about conversation lengths, kept between launches. */
+    val foldMemory: FoldMemory = object : FoldMemory {
+        override fun pastLengths(): List<Int> =
+            settings.getString(KEY_FOLD_LENGTHS, "").split(',').mapNotNull { it.toIntOrNull() }
+
+        override fun addLength(rounds: Int) {
+            val lengths = (pastLengths() + rounds).takeLast(FOLD_HISTORY)
+            settings.putString(KEY_FOLD_LENGTHS, lengths.joinToString(","))
+        }
+
+        override var openLength: Int
+            get() = settings.getInt(KEY_FOLD_OPEN, 0)
+            set(value) = settings.putInt(KEY_FOLD_OPEN, value)
+
+        override var compression: Double?
+            get() = settings.getDoubleOrNull(KEY_FOLD_RATIO)
+            set(value) = if (value == null) settings.remove(KEY_FOLD_RATIO) else settings.putDouble(KEY_FOLD_RATIO, value)
+
+        init {
+            // A conversation that was still open when the app stopped still teaches its length.
+            if (openLength > 0) {
+                addLength(openLength)
+                openLength = 0
+            }
+        }
+    }
+
     val knownHosts: KnownHosts = object : KnownHosts {
         override fun fingerprintFor(hostKey: String): String? = loadKnownHosts()[hostKey]
         override fun remember(hostKey: String, fingerprint: String) {
@@ -176,6 +204,10 @@ class WaggleSettings(private val settings: Settings = Settings()) {
         const val KEY_KNOWN_HOSTS = "knownHosts"
         const val KEY_PROPOLIS = "propolis.secret"
         const val KEY_PROPOLIS_STEP = "propolis.lastStep"
+        const val KEY_FOLD_LENGTHS = "fold.lengths"
+        const val KEY_FOLD_OPEN = "fold.open"
+        const val KEY_FOLD_RATIO = "fold.ratio"
+        const val FOLD_HISTORY = 200
         const val KEY_TOUR = "tour.seen"
         val hivesSerializer = ListSerializer(HiveProfile.serializer())
         val knownHostsSerializer = MapSerializer(String.serializer(), String.serializer())

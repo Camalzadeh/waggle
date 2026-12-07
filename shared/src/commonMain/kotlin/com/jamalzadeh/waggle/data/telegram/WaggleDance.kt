@@ -92,16 +92,23 @@ class WaggleDance(
      * Finds the chat of the newest message sent to the bot, so the beekeeper never has to
      * copy a chat id from a raw API page.
      */
-    suspend fun findChatId(botToken: String): Result<String> = runCatching {
+    suspend fun findChatId(botToken: String): Result<FoundChat> = runCatching {
         val response = http.get("https://api.telegram.org/bot$botToken/getUpdates")
         if (!response.status.isSuccess()) error("Telegram answered ${response.status.value}. Is the bot token right?")
         val updates = Json.parseToJsonElement(response.bodyAsText()).jsonObject["result"]?.jsonArray.orEmpty()
         updates.reversed().firstNotNullOfOrNull { update ->
             val obj = update.jsonObject
             val message = obj["message"] ?: obj["edited_message"] ?: obj["my_chat_member"] ?: obj["channel_post"]
-            message?.jsonObject?.get("chat")?.jsonObject?.get("id")?.jsonPrimitive?.content
+            val chat = message?.jsonObject?.get("chat")?.jsonObject ?: return@firstNotNullOfOrNull null
+            val id = chat["id"]?.jsonPrimitive?.content ?: return@firstNotNullOfOrNull null
+            val title = listOfNotNull(
+                chat["title"]?.jsonPrimitive?.content,
+                chat["first_name"]?.jsonPrimitive?.content,
+                chat["username"]?.jsonPrimitive?.content?.let { "@$it" },
+            ).firstOrNull() ?: id
+            FoundChat(id, title)
         } ?: error("No message yet. Send any message to your bot in Telegram, then try again.")
-    }
+    }.hidingToken(botToken)
 
     private fun inspect(hive: HiveState) {
         val telegram = settings.telegram.value
@@ -145,10 +152,19 @@ class WaggleDance(
             )
         }
         if (!response.status.isSuccess()) error("Telegram answered ${response.status.value}: ${response.bodyAsText().take(160)}")
-    }
+    }.hidingToken(config.botToken)
 
     private companion object {
+        /** Network errors can quote the request URL, which contains the bot token. */
+        fun <T> Result<T>.hidingToken(token: String): Result<T> {
+            val message = exceptionOrNull()?.message ?: return this
+            return if (token.isBlank() || token !in message) this else Result.failure(IllegalStateException(message.replace(token, "<bot token>")))
+        }
+
         const val ALERT_BELOW = 55
         const val CALM_ABOVE = 70
     }
 }
+
+/** The chat that last wrote to the bot: its id, and a name the beekeeper can recognise. */
+data class FoundChat(val id: String, val title: String)
