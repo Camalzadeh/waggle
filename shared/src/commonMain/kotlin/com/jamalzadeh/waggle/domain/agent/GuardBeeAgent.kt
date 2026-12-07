@@ -73,7 +73,7 @@ class GuardBeeAgent(
                         continue
                     }
                 }
-                emit(AgentEvent.Answer(rescueInlineProposals(text)))
+                emit(AgentEvent.Answer(sealWrittenFixes(rescueInlineProposals(text))))
                 return@flow
             }
             val outputs = response.calls.map { call -> handleCall(call) }
@@ -104,6 +104,24 @@ class GuardBeeAgent(
             notes[block] = lines.joinToString("\n", prefix = "\n", postfix = "\n")
         }
         return InlineProposals.replace(text, found) { notes.getValue(it) }
+    }
+
+    /**
+     * The last safety net: a fix command the model only wrote into its final answer, even after
+     * being reminded, is sealed in Propolis by Waggle itself. It passes the same validator and
+     * still needs the beekeeper's code; commands copied from server output are ignored.
+     */
+    private suspend fun FlowCollector<AgentEvent>.sealWrittenFixes(text: String): String {
+        val notes = writtenFixes(text, proposed).filterNot { fromServer(it.command) }.mapNotNull { fix ->
+            validate(mapOf("action" to fix.action, "target" to fix.target, "reason" to "Guard Bee recommended `${fix.command}` in its answer."))
+                .getOrNull()
+                ?.takeIf { proposed.add(it.title) }
+                ?.let { proposal ->
+                    emit(AgentEvent.Proposed(proposal))
+                    "🔒 Sent to Propolis: ${proposal.title}"
+                }
+        }
+        return if (notes.isEmpty()) text else text + notes.joinToString("\n", prefix = "\n\n")
     }
 
     private fun validate(args: Map<String, String>) = ActionValidator.validate(
@@ -164,6 +182,24 @@ class GuardBeeAgent(
             """(?:systemctl\s+(?:restart|start|stop)|docker\s+start)\s+['"]?([\w@.-]+)""",
             RegexOption.IGNORE_CASE,
         )
+
+        internal data class WrittenFix(val command: String, val action: String, val target: String)
+
+        /** Fix commands in [text] that map to a Propolis action and are not queued yet. */
+        internal fun writtenFixes(text: String, proposedTitles: Set<String>): List<WrittenFix> =
+            FIX_COMMAND.findAll(text).mapNotNull { match ->
+                val command = match.value.trimEnd('.')
+                val target = match.groupValues[1].trimEnd('.')
+                val verb = command.lowercase()
+                val action = when {
+                    verb.startsWith("docker") -> HiveActionKind.StartContainer.id
+                    "stop" in verb.substringBefore(target.lowercase()) -> HiveActionKind.StopService.id
+                    else -> HiveActionKind.RestartService.id
+                }
+                val name = target.removeSuffix(".service")
+                if (proposedTitles.any { it.substringAfter(": ", "").removeSuffix(".service") == name }) null
+                else WrittenFix(command, action, target)
+            }.distinctBy { it.action to it.target.removeSuffix(".service") }.toList()
 
         /** Fix commands named in the answer whose unit or container has no proposal waiting in Propolis. */
         internal fun unqueuedCommands(text: String, proposedTitles: Set<String>): List<String> =

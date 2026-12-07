@@ -29,6 +29,22 @@ class ProposalReminderTest {
     }
 
     @Test
+    fun aFixStillOnlyWrittenDownIsMappedToAnAction() {
+        val fixes = GuardBeeAgent.writtenFixes(
+            answer + "\n3. `sudo systemctl stop php8.3-fpm` and `docker start redis`.",
+            setOf("Stop service: apache2.service"),
+        )
+        assertEquals(
+            listOf(
+                GuardBeeAgent.Companion.WrittenFix("systemctl restart nginx.service", "restart_service", "nginx.service"),
+                GuardBeeAgent.Companion.WrittenFix("systemctl stop php8.3-fpm", "stop_service", "php8.3-fpm"),
+                GuardBeeAgent.Companion.WrittenFix("docker start redis", "start_container", "redis"),
+            ),
+            fixes,
+        )
+    }
+
+    @Test
     fun readOnlyCommandsAreNotFixes() {
         assertTrue(GuardBeeAgent.unqueuedCommands("Run `systemctl status nginx` to check.", emptySet()).isEmpty())
     }

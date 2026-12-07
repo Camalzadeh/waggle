@@ -11,7 +11,17 @@
 
 To watch your own servers, tap **Add hive**. For your own questions to Guard Bee, add a free [Groq](https://console.groq.com/keys) key in **Beekeeper's Kit**.
 
-### New in 1.1
+### New in 1.2
+
+- **Hive Inspection:** one read-only check of your websites (status, speed, TLS days left), containers, failed SSH logins, fail2ban, waiting updates, reboot requests and backup age.
+- **Daily report on Telegram:** send the inspection now, or every day at an hour you pick.
+- **Propolis is easier:** a step-by-step setup with QR code, setup key and *Open in authenticator*; the secret is saved only after your first code is right. Demo hives use a practice code with a **Use** button, real servers never show one.
+- **Safer approvals:** 5 wrong codes pause approvals for 30 s, a used code stays used after a restart, and services that keep you connected (ssh, systemd, networking, firewalls, docker…) can never be stopped.
+- **Safer AI:** passwords, tokens and keys in server output are masked before any model sees them; the guard fails closed on unreadable verdicts; hidden Unicode tricks are stripped.
+- **Host keys:** a changed server key is refused before anything runs.
+- **Smarter capping:** Guard Bee's context is folded by the paper's planner in model-call rounds, with a survival curve learned from your own sessions and summary sizes measured, not assumed. Facts the summary drops are kept word for word.
+
+### 1.1
 
 - **Scout's tour:** a bee shows you around the Apiary on first launch. Replay it from Beekeeper's Kit.
 - **A new Field Guide:** every name in one interactive honeycomb, with search, sections and flip-through cards.
