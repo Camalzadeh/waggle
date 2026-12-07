@@ -342,10 +342,14 @@ private fun ChatRow(item: ChatItem, onOpenPropolis: () -> Unit) {
         ) {
             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Sealed for your approval: ${item.proposal.title}", fontWeight = FontWeight.Bold)
+                    val heading = if (item.fromEarlierLaunch) "Proposed before the restart" else "Sealed for your approval"
+                    Text("$heading: ${item.proposal.title}", fontWeight = FontWeight.Bold)
                     Text(item.proposal.reason, style = MaterialTheme.typography.bodySmall)
+                    if (item.fromEarlierLaunch) {
+                        Text("Its seal ended with the restart. Ask Guard Bee again if it is still needed.", style = MaterialTheme.typography.labelSmall)
+                    }
                 }
-                TextButton(onClick = onOpenPropolis) { Text("Propolis") }
+                if (!item.fromEarlierLaunch) TextButton(onClick = onOpenPropolis) { Text("Propolis") }
             }
         }
         is ChatItem.Capped -> Text(

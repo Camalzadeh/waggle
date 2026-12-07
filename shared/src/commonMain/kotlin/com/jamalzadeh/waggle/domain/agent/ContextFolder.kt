@@ -15,7 +15,23 @@ interface ContextFolder {
     suspend fun maybeFold(turns: MutableList<Turn>, llm: LlmClient): AgentEvent.ContextFolded?
     fun recordUsage(usage: TokenUsage) = Unit
     fun reset()
+
+    /** The fold state worth keeping between launches, or `null` if there is none. */
+    fun snapshot(): FoldState? = null
+    fun restore(state: FoldState) = Unit
 }
+
+/**
+ * What the paper persists between turns: the watermark ([folded] rounds are in the record) and,
+ * for the planner, the size of every round so far, so positions stay absolute after a restart.
+ */
+data class FoldState(
+    val rounds: List<Double>,
+    val roundTurns: List<Int>,
+    val folded: Int,
+    val summaryTokens: Double,
+    val retryFrom: Int,
+)
 
 /** What the folder learns about this beekeeper, kept between launches. */
 interface FoldMemory {
@@ -23,7 +39,7 @@ interface FoldMemory {
     fun pastLengths(): List<Int>
     fun addLength(rounds: Int)
 
-    /** Length of the conversation that is open now; counted as finished on the next launch. */
+    /** Length of the conversation that is open now. It is stored with the chat, so a restart continues it. */
     var openLength: Int
 
     /** Measured compression of earlier folds (folded tokens / summary tokens), or `null`. */
@@ -147,6 +163,20 @@ class SurvivalContextFolder(
         } catch (e: LlmException) {
             null
         }
+    }
+
+    override fun snapshot(): FoldState = FoldState(rounds.toList(), roundTurns.toList(), folded, summaryTokens, retryFrom)
+
+    override fun restore(state: FoldState) {
+        if (state.rounds.size != state.roundTurns.size || state.folded > state.rounds.size) return
+        rounds.clear()
+        rounds += state.rounds
+        roundTurns.clear()
+        roundTurns += state.roundTurns
+        folded = state.folded
+        summaryTokens = state.summaryTokens
+        retryFrom = state.retryFrom
+        memory.openLength = rounds.size
     }
 
     override fun reset() {

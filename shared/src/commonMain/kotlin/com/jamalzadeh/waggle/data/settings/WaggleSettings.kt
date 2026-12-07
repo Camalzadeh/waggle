@@ -43,7 +43,7 @@ data class TelegramSettings(
 
 /**
  * Everything Waggle remembers between launches, backed by the platform's preferences store.
- * SSH passwords and private keys are never written here.
+ * SSH passwords and private keys are written only when the beekeeper asks, and only encrypted.
  */
 class WaggleSettings(private val settings: Settings = Settings()) {
 
@@ -135,13 +135,36 @@ class WaggleSettings(private val settings: Settings = Settings()) {
             get() = settings.getDoubleOrNull(KEY_FOLD_RATIO)
             set(value) = if (value == null) settings.remove(KEY_FOLD_RATIO) else settings.putDouble(KEY_FOLD_RATIO, value)
 
-        init {
-            // A conversation that was still open when the app stopped still teaches its length.
-            if (openLength > 0) {
-                addLength(openLength)
-                openLength = 0
-            }
-        }
+    }
+
+    /** The stored conversation of one hive (see StoredChat), or `null`. */
+    fun loadChat(hiveId: String): String? = loadLarge(KEY_CHAT + hiveId)
+
+    fun saveChat(hiveId: String, text: String?) = saveLarge(KEY_CHAT + hiveId, text)
+
+    /** A remembered SSH login, encrypted by the platform vault; the settings never see it in clear. */
+    fun loadSealedLogin(hiveId: String): String? = loadLarge(KEY_LOGIN + hiveId)
+
+    fun saveSealedLogin(hiveId: String, sealed: String?) = saveLarge(KEY_LOGIN + hiveId, sealed)
+
+    /**
+     * Desktop preferences cap one value at 8 KB, so long texts are stored in numbered parts.
+     * The part count is written last, so a half-written text is never read.
+     */
+    private fun loadLarge(key: String): String? {
+        val parts = settings.getInt("$key.parts", 0)
+        if (parts <= 0) return null
+        return buildString { repeat(parts) { append(settings.getStringOrNull("$key.$it") ?: return null) } }
+    }
+
+    private fun saveLarge(key: String, text: String?) {
+        val old = settings.getInt("$key.parts", 0)
+        settings.remove("$key.parts")
+        repeat(old) { settings.remove("$key.$it") }
+        if (text.isNullOrEmpty()) return
+        val chunks = text.chunked(PART_CHARS)
+        chunks.forEachIndexed { i, chunk -> settings.putString("$key.$i", chunk) }
+        settings.putInt("$key.parts", chunks.size)
     }
 
     val knownHosts: KnownHosts = object : KnownHosts {
@@ -208,6 +231,9 @@ class WaggleSettings(private val settings: Settings = Settings()) {
         const val KEY_FOLD_OPEN = "fold.open"
         const val KEY_FOLD_RATIO = "fold.ratio"
         const val FOLD_HISTORY = 200
+        const val KEY_CHAT = "chat."
+        const val KEY_LOGIN = "login."
+        const val PART_CHARS = 7000
         const val KEY_TOUR = "tour.seen"
         val hivesSerializer = ListSerializer(HiveProfile.serializer())
         val knownHostsSerializer = MapSerializer(String.serializer(), String.serializer())

@@ -6,6 +6,7 @@ import com.jamalzadeh.waggle.data.llm.LlmFactory
 import com.jamalzadeh.waggle.data.settings.WaggleSettings
 import com.jamalzadeh.waggle.domain.agent.ActionProposal
 import com.jamalzadeh.waggle.domain.agent.AgentEvent
+import com.jamalzadeh.waggle.domain.agent.AgentMemory
 import com.jamalzadeh.waggle.domain.agent.GuardBeeAgent
 import com.jamalzadeh.waggle.domain.agent.NoFolding
 import com.jamalzadeh.waggle.domain.agent.SurvivalContextFolder
@@ -35,7 +36,7 @@ sealed interface ChatItem {
         val output: String? = null,
     ) : ChatItem
     data class RobberAlert(override val key: Long, val source: String, val lines: List<Quarantined>, val layer: String) : ChatItem
-    data class Proposal(override val key: Long, val proposal: ActionProposal) : ChatItem
+    data class Proposal(override val key: Long, val proposal: ActionProposal, val fromEarlierLaunch: Boolean = false) : ChatItem
     data class Capped(override val key: Long, val turns: Int, val tokensBefore: Int, val tokensAfter: Int) : ChatItem
     data class Answer(override val key: Long, val text: String) : ChatItem
     data class Problem(override val key: Long, val text: String) : ChatItem
@@ -51,7 +52,10 @@ data class SessionState(
     val isScripted: Boolean = false,
 )
 
-/** A Guard Bee investigation bound to one hive. */
+/**
+ * A Guard Bee investigation bound to one hive. The conversation is stored after every question
+ * and restored on the next launch (see [StoredChat]).
+ */
 class BeeSession(
     private val hiveId: String,
     private val apiary: Apiary,
@@ -71,6 +75,21 @@ class BeeSession(
     private var job: Job? = null
     private var nextKey = 1L
 
+    /** The model's memory from an earlier launch, until the agent that continues it is built. */
+    private var storedMemory: AgentMemory? = null
+    private var storedBrain: String? = null
+    private var builtBrain: String? = null
+
+    init {
+        StoredChat.decode(settings.loadChat(hiveId))?.let { chat ->
+            val items = chat.chatItems(nextKey)
+            nextKey += items.size
+            storedMemory = chat.memory?.toMemory()
+            storedBrain = chat.brain
+            _state.value = SessionState(items = items, robbersBlocked = chat.robbersBlocked, agentUsage = chat.usage.toUsage())
+        }
+    }
+
     fun ask(question: String) {
         if (_state.value.running || question.isBlank()) return
         val agent = agentFor() ?: run {
@@ -79,11 +98,13 @@ class BeeSession(
         }
         add(ChatItem.Question(nextKey++, question.trim()))
         _state.update { it.copy(running = true) }
+        persist()
         job = scope.launch {
             try {
                 agent.ask(question.trim()).collect { handle(it) }
             } finally {
                 _state.update { it.copy(running = false, activeForager = null) }
+                persist()
             }
         }
     }
@@ -96,8 +117,19 @@ class BeeSession(
         stop()
         agent?.reset()
         guard?.reset()
+        storedMemory = null
         _state.value = SessionState(brain = _state.value.brain, isScripted = _state.value.isScripted)
+        settings.saveChat(hiveId, null)
     }
+
+    /** Stores the conversation. A recorded demo bee has no model memory worth keeping. */
+    private fun persist() {
+        val memory = if (_state.value.isScripted) null else agent?.snapshot() ?: storedMemory
+        val writtenBy = if (agent != null && !_state.value.isScripted) builtBrain else storedBrain
+        settings.saveChat(hiveId, StoredChat.encode(StoredChat.of(_state.value, writtenBy, memory)))
+    }
+
+    private fun brainKey(): String = settings.ai.value.let { "${it.provider.name}/${it.model}" }
 
     private fun handle(event: AgentEvent) {
         when (event) {
@@ -137,6 +169,8 @@ class BeeSession(
         val hive = apiary.connection(hiveId) ?: return null
         val key = ai to hive
         if (agent != null && builtFor == key) return agent
+        // A new model or a reconnected hive continues the same conversation.
+        if (!_state.value.isScripted) agent?.snapshot()?.let { storedMemory = it; storedBrain = builtBrain }
         val state = apiary.state(hiveId)
         val realLlm = llmFactory.agent(ai)
         val llm = realLlm ?: if (state?.isDemo == true) ScriptedBee(state.scenario ?: DemoScenario.WebIncident) else return null
@@ -150,6 +184,12 @@ class BeeSession(
             folder = if (realLlm != null) SurvivalContextFolder(settings.foldMemory) else NoFolding,
         )
         builtFor = key
+        builtBrain = brainKey()
+        val memory = storedMemory
+        if (realLlm != null && memory != null) {
+            agent?.restore(memory, sameModel = storedBrain == brainKey())
+            storedMemory = null
+        }
         _state.update { it.copy(brain = if (realLlm != null) "${ai.provider.title} · ${ai.model}" else "Demo bee (recorded)", isScripted = realLlm == null) }
         return agent
     }

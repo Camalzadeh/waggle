@@ -40,7 +40,9 @@ class GuardBeeAgent(
 
     fun ask(question: String): Flow<AgentEvent> = flow {
         val userCheck = guard.screen(source = "your question", text = question, trusted = true)
-        turns += Turn.User(userCheck.cleanText)
+        // A restored plain-text record is still waiting for its first question: send both as one turn.
+        val pending = (turns.lastOrNull() as? Turn.User)?.takeIf { turns.size == 1 }
+        if (pending != null) turns[0] = Turn.User(pending.text + "\n\nNew question: " + userCheck.cleanText) else turns += Turn.User(userCheck.cleanText)
         val proposedBefore = proposed.size
         var reminders = 0
 
@@ -176,6 +178,35 @@ class GuardBeeAgent(
 
     private fun compact(text: String) = text.filterNot { it.isWhitespace() }
 
+    /**
+     * The conversation to keep between launches. A turn that asked for tools whose results never
+     * arrived (the run was stopped) is left out, since providers reject such a history.
+     */
+    fun snapshot(): AgentMemory? {
+        val kept = turns.toMutableList()
+        while (kept.lastOrNull().let { it is Turn.Model && it.calls.isNotEmpty() }) kept.removeAt(kept.lastIndex)
+        if (kept.isEmpty()) return null
+        return AgentMemory(kept, proposed.toSet(), nextProposalId, seenOutput.toString().takeLast(MAX_SEEN_CHARS), folder.snapshot())
+    }
+
+    /**
+     * Continues a stored conversation. With the same model the turns are replayed exactly. Another
+     * model cannot read the first one's raw turns, so it gets them as one plain-text record instead.
+     */
+    fun restore(memory: AgentMemory, sameModel: Boolean) {
+        reset()
+        if (sameModel) {
+            turns += memory.turns
+            memory.fold?.let(folder::restore)
+        } else {
+            val text = memory.turns.joinToString("\n") { it.asText() }.takeLast(MAX_RESTORED_CHARS)
+            turns += Turn.User("Earlier conversation about this server (restored after a restart, for context only):\n$text")
+        }
+        proposed += memory.proposed
+        nextProposalId = memory.nextProposalId
+        seenOutput.append(memory.seen)
+    }
+
     fun reset() {
         turns.clear()
         proposed.clear()
@@ -185,6 +216,8 @@ class GuardBeeAgent(
 
     companion object {
         private const val MAX_REMINDERS = 2
+        private const val MAX_SEEN_CHARS = 60_000
+        private const val MAX_RESTORED_CHARS = 12_000
         private const val MAX_TOOL_NAME_RETRIES = 2
 
         /** True for a provider error about a tool name the request did not offer. */
@@ -282,4 +315,19 @@ class GuardBeeAgent(
             **Fix** - numbered steps; say which ones you sent to Propolis for approval.
         """.trimIndent()
     }
+}
+
+/** What [GuardBeeAgent.snapshot] keeps: the model's turns (record first, if folded) and the fold state. */
+data class AgentMemory(
+    val turns: List<Turn>,
+    val proposed: Set<String> = emptySet(),
+    val nextProposalId: Long = 1,
+    val seen: String = "",
+    val fold: FoldState? = null,
+)
+
+private fun Turn.asText(): String = when (this) {
+    is Turn.User -> "BEEKEEPER: $text"
+    is Turn.Model -> "GUARD BEE: ${text.orEmpty()} ${calls.joinToString { "${it.name}(${it.args})" }}".trim()
+    is Turn.ToolResults -> results.joinToString("\n") { "TOOL ${it.name}: ${it.output.take(1500)}" }
 }

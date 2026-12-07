@@ -1,6 +1,6 @@
 package com.jamalzadeh.waggle.domain.hive
 
-/** How to reach a server. Secrets live only in memory and are never written to disk. */
+/** How to reach a server. Secrets are only written to disk when the beekeeper asks, encrypted (see SecretVault). */
 data class SshConfig(
     val host: String,
     val port: Int = 22,

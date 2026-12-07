@@ -37,7 +37,7 @@ val dataModule = module {
     }
     single { WaggleSettings() }
     single { LlmFactory(get()) }
-    single { Apiary(get(), createSshClient(), get()) }
+    single { Apiary(get(), createSshClient(), get(), com.jamalzadeh.waggle.domain.hive.createSecretVault()) }
     single { BeeSessions(get(), get(), get(), get()) }
     single { WaggleDance(get(), get(), get(), get()).also { it.start() } }
 }

@@ -11,6 +11,13 @@
 
 To watch your own servers, tap **Add hive**. For your own questions to Guard Bee, add a free [Groq](https://console.groq.com/keys) key in **Beekeeper's Kit**.
 
+### New in 1.3
+
+- **Conversations survive a restart:** each hive's Guard Bee chat comes back after you close the app, and the model remembers it too (the summary, the fold position and the latest turns, as in the research paper).
+- **Open a saved server with your phone:** tick *Remember on this device* once; the password or key is stored encrypted, and next time the hive opens with the 6-digit Propolis code instead.
+- **Answers render properly:** tables, headings, code blocks and nested lists in Guard Bee's answers are now shown as formatted markdown.
+- **Keyboard fix on Android:** the question field stays above the keyboard.
+
 ### New in 1.2
 
 - **Hive Inspection:** one read-only check of your websites (status, speed, TLS days left), containers, failed SSH logins, fail2ban, waiting updates, reboot requests and backup age.

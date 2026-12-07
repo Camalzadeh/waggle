@@ -118,6 +118,8 @@ No server and no API key are needed. Waggle ships with a **Demo Apiary** of thre
 | 📦 | **Capping** | Survival-discounted fold planner (see [research](#when-to-summarise-the-research-inside-guard-bee)) decides when to summarise the guard history and the agent's own context. |
 | 🔒 | **Propolis approvals** | RFC 6238 TOTP from Google Authenticator, with replay protection and a lockout after 5 wrong codes. Five safe actions: restart or stop a service, start a container, shrink the journal, clean the APT cache. |
 | 🔎 | **Hive Inspection** | One read-only check of websites (HTTP status, speed, TLS days left), containers (CPU and memory each), failed SSH logins, fail2ban bans, waiting and security updates, reboot request and backup age. |
+| 💬 | **Conversations that survive a restart** | Each hive's Guard Bee conversation is stored and comes back after the app is closed: what you saw, and what the model knows (see [below](#conversation-memory-between-launches)). |
+| 🗝️ | **Remembered logins** | Optional: tick *Remember on this device* and the SSH password or key is stored encrypted (Android Keystore; on desktop a key file only you can read). Next time the hive opens with the 6-digit Propolis code from your phone instead of the password. |
 | 🔑 | **MFA logins** | Servers that ask for a Google Authenticator code at SSH login (PAM) work: Waggle shows the server's own prompt. |
 | 💃 | **Waggle Dance** | Telegram alerts when a hive's vitality falls below 55, and an all-clear when it is back above 70. The Hive Inspection can be sent on demand or **every day at an hour you pick**. **Find my chat** fills in the chat id after you message your bot and names the chat, so you can check it is yours. |
 | 📖 | **Field Guide** | An interactive honeycomb of every bee name, with search, sections and flip-through cards. Also reachable from each ⓘ badge. |
@@ -348,7 +350,7 @@ docker compose -f docker/compose.yml up -d --build
 | `plain-hive` | `localhost:2222` | `beekeeper` / `waggle` |
 | `mfa-hive` | `localhost:2223` | `beekeeper` / `waggle`, then a Google Authenticator code. Add the test secret `JBSWY3DPEHPK3PXP` to your authenticator app. |
 
-In Waggle: **Add hive** → host, port and user → tap the new hive → enter the password → **Connect**. For `mfa-hive`, Waggle then shows the server's own *Verification code* prompt.
+In Waggle: **Add hive** → host, port and user → tap the new hive → enter the password → **Connect**. With Propolis set up, tick **Remember on this device**: next time the hive asks only for the 6-digit code from your phone. For `mfa-hive`, Waggle then shows the server's own *Verification code* prompt.
 
 From the Android emulator, use `10.0.2.2` instead of `localhost`. If your emulator image does not route that address for apps, use your computer's LAN IP.
 
@@ -392,6 +394,18 @@ Waggle applies it in two places:
 
 Two safety nets come from running it for real. A summary that does not shrink the context by at least 30% is thrown away (and the measured ratio stops the planner from trying again). And every unit name, percentage, port and error line that the summary dropped is appended to it word for word ([`ContextFolder.kt`](shared/src/commonMain/kotlin/com/jamalzadeh/waggle/domain/agent/ContextFolder.kt)). The fold call's own tokens are counted in the session total.
 
+### Conversation memory between launches
+
+Stored per hive, in the paper's shape ([`ChatLog.kt`](shared/src/commonMain/kotlin/com/jamalzadeh/waggle/data/apiary/ChatLog.kt)):
+
+| Part | What it holds | Who reads it |
+|---|---|---|
+| Audit log | Every question, forager trip, blocked robber line, proposal and answer, verbatim | Only you, on screen. Blocked lines never go back to the model. |
+| Record | The summary of folded turns, with the exact facts kept | The model |
+| Watermark and window | How many rounds are folded, the size of every round, and the turns after the record, verbatim | The planner and the model |
+
+On the next launch the same model continues the exact turns, and the planner continues at the same absolute position, so its survival weighting does not restart. A different model cannot read the first one's raw turns, so it gets them as one plain-text record. A log in another format version is discarded, as the paper discards a record of another version. A run stopped half way is stored without its unanswered tool call. Proposals from before the restart are shown as history: their seals do not survive, so nothing can be approved by accident. *New investigation* clears the stored conversation and adds its length to the survival curve.
+
 What this means in practice: a typical investigation (5 to 10 calls with short tool output) is never folded, because folding would cost more than it saves. Long sessions with large logs are. The *Entrance log* in the Guard Bee panel shows the modelled guard cost of the current session under three strategies: full history, a fixed window and the adaptive planner.
 
 ## Security model
@@ -404,7 +418,7 @@ What this means in practice: a typical investigation (5 to 10 calls with short t
 | Code replay or guessing | Each code works once, also after a restart; 5 wrong codes pause approvals for 30 s. |
 | Secrets leaking to the model | Passwords in URLs, `key=value` secrets, bearer tokens, JWTs, private keys and common API key formats are masked in tool output before any model sees them. |
 | A fake server | Host keys are pinned on first use. A changed key stops the connection before anything runs. |
-| Secrets on disk | SSH passwords, keys and login codes stay in memory. Telegram errors never show the bot token. A plain-`http` model URL to another machine gets a warning. |
+| Secrets on disk | SSH passwords and keys stay in memory unless you tick *Remember on this device*. Then they are stored AES-256-GCM encrypted, with the key in the Android Keystore or, on desktop, in `~/.waggle/vault.key` readable only by you, and the login opens only with a fresh Propolis code (one use per code, lockout after wrong ones). Login codes are never stored. Telegram errors never show the bot token. A plain-`http` model URL to another machine gets a warning. |
 
 ## Platform support
 
@@ -447,7 +461,7 @@ flowchart LR
 
 **97% of the app's Kotlin lives in `commonMain`.** No feature is implemented twice. The only per-platform code is the entry points and the back button; Android and Desktop share the JVM pieces through a custom `jvmCommonMain` source set.
 
-Inside `commonMain`, the code follows the official KMP template layout: `domain` holds pure Kotlin with no UI or network, `data` implements it, and `ui` follows MVVM with Koin. The domain layer is covered by 97 tests in `commonTest`.
+Inside `commonMain`, the code follows the official KMP template layout: `domain` holds pure Kotlin with no UI or network, `data` implements it, and `ui` follows MVVM with Koin. The domain layer is covered by 104 tests in `commonTest` (plus 3 JVM tests for the login vault).
 
 **Why not an agent framework?** The fold planner needs full control over exactly what is in the model's context on every call. The agent loop ([`GuardBeeAgent.kt`](shared/src/commonMain/kotlin/com/jamalzadeh/waggle/domain/agent/GuardBeeAgent.kt)) is a small, readable loop over a provider-neutral `LlmClient`. Gemini function calling and OpenAI-style tool calls plug in behind the same interface.
 
@@ -460,7 +474,8 @@ Inside `commonMain`, the code follows the official KMP template layout: `domain`
 | Networking | Ktor 3 (OkHttp engine), kotlinx.serialization |
 | SSH | JSch (mwiede fork) with keyboard-interactive for PAM MFA |
 | Security | kotlincrypto HMAC-SHA1 (TOTP), BouncyCastle on Android |
-| Storage | Multiplatform Settings |
+| Storage | Multiplatform Settings; Android Keystore / AES-GCM for remembered logins |
+| Markdown | multiplatform-markdown-renderer (GFM tables, code blocks) |
 | QR codes | QRose |
 | Build | Kotlin 2.4, Gradle 9, AGP 9, GitHub Actions |
 
@@ -481,7 +496,7 @@ cd waggle
 # Android: install on a connected device or emulator
 ./gradlew :androidApp:installDebug
 
-# Tests (97 in commonTest)
+# Tests (104 in commonTest, 3 in jvmTest)
 ./gradlew :shared:jvmTest
 ```
 
@@ -498,7 +513,7 @@ Extra tasks used to produce this README:
 #   (-Plive.host/-Plive.user/-Plive.key) or an MFA login (-Pmfa.port)
 ```
 
-To publish a release, push a tag: `git tag v1.2.0 && git push origin v1.2.0`. The workflow builds all four installers with that version and attaches them to the release.
+To publish a release, push a tag: `git tag v1.3.0 && git push origin v1.3.0`. The workflow builds all four installers with that version and attaches them to the release.
 
 ## Troubleshooting
 

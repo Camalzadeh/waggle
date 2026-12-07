@@ -17,6 +17,10 @@ import com.jamalzadeh.waggle.domain.hive.SshClient
 import com.jamalzadeh.waggle.domain.hive.KnownHosts
 import com.jamalzadeh.waggle.domain.hive.SshConfig
 import com.jamalzadeh.waggle.domain.hive.SshPromptResponder
+import com.jamalzadeh.waggle.domain.hive.NoVault
+import com.jamalzadeh.waggle.domain.hive.SecretVault
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import com.jamalzadeh.waggle.domain.monitor.HealthAssessment
 import com.jamalzadeh.waggle.domain.monitor.HiveSnapshot
 import com.jamalzadeh.waggle.domain.propolis.ApprovalGate
@@ -50,12 +54,20 @@ data class HiveState(
     val vitality: Int? = null,
     val vitalityHistory: List<Int> = emptyList(),
     val error: String? = null,
+    /** The login is saved on this device and opens with a Propolis code. */
+    val remembered: Boolean = false,
 )
 
 enum class SealStatus { Waiting, Running, Done, Failed, Dismissed }
 
 /** What happened to a code typed into a seal. */
 enum class ApprovalResult { Approved, WrongCode, LockedOut, NotSetUp, Gone }
+
+/** What happened to a Propolis code typed to open a remembered login. */
+enum class UnlockResult { Opened, WrongCode, LockedOut, NotSetUp, Unreadable }
+
+@Serializable
+private data class SavedLogin(val secret: String, val passphrase: String? = null)
 
 /** A change proposed by Guard Bee, waiting for the beekeeper's one-time code. */
 data class Seal(
@@ -85,6 +97,7 @@ class Apiary(
     private val settings: WaggleSettings,
     private val sshClient: SshClient,
     private val scope: CoroutineScope,
+    private val vault: SecretVault = NoVault,
 ) {
     private val connections = mutableMapOf<String, Hive>()
     private val pollers = mutableMapOf<String, Job>()
@@ -142,10 +155,35 @@ class Apiary(
         val profile = state(id)?.profile
         disconnect(id)
         settings.removeHive(id)
+        settings.saveChat(id, null)
+        settings.saveSealedLogin(id, null)
         profile?.let { settings.forgetHostKey(KnownHosts.idFor(it.host, it.port)) }
     }
 
-    suspend fun connect(id: String, secret: String, passphrase: String? = null) {
+    /** Whether a login can be remembered: it needs a working vault and Propolis, whose code then opens it. */
+    fun canRemember(): Boolean = settings.propolisSecret.value != null && vault.seal("check") != null
+
+    /**
+     * Opens a remembered login with a code from the beekeeper's authenticator app. The code is
+     * checked by the same gate as Propolis seals: one use per code, and a lockout after wrong ones.
+     */
+    suspend fun unlock(id: String, code: String): UnlockResult {
+        val gate = currentGate() ?: return UnlockResult.NotSetUp
+        if (gate.lockedForSeconds() > 0) return UnlockResult.LockedOut
+        if (!gate.approve(code)) return if (gate.lockedForSeconds() > 0) UnlockResult.LockedOut else UnlockResult.WrongCode
+        val login = settings.loadSealedLogin(id)?.let(vault::open)
+            ?.let { runCatching { loginJson.decodeFromString(SavedLogin.serializer(), it) }.getOrNull() }
+            ?: return UnlockResult.Unreadable
+        connect(id, login.secret, login.passphrase)
+        return UnlockResult.Opened
+    }
+
+    fun forgetLogin(id: String) {
+        settings.saveSealedLogin(id, null)
+        updateHive(id) { it.copy(remembered = false) }
+    }
+
+    suspend fun connect(id: String, secret: String, passphrase: String? = null, remember: Boolean = false) {
         val profile = state(id)?.profile ?: return
         updateHive(id) { it.copy(status = HiveStatus.Connecting, error = null) }
         try {
@@ -171,6 +209,12 @@ class Apiary(
             connections[id]?.close()
             connections[id] = hive
             startPolling(id, hive, LIVE_INTERVAL_MILLIS)
+            if (remember && canRemember()) {
+                vault.seal(loginJson.encodeToString(SavedLogin.serializer(), SavedLogin(secret, passphrase?.takeIf { it.isNotEmpty() })))?.let {
+                    settings.saveSealedLogin(id, it)
+                    updateHive(id) { state -> state.copy(remembered = true) }
+                }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -286,8 +330,9 @@ class Apiary(
         _hives.update { current ->
             val demo = current.filter { it.isDemo }
             val real = profiles.map { profile ->
-                current.firstOrNull { it.id == profile.id }?.copy(name = profile.name, profile = profile)
-                    ?: HiveState(profile.id, profile.name, isDemo = false, status = HiveStatus.Offline, profile = profile)
+                val remembered = settings.loadSealedLogin(profile.id) != null
+                current.firstOrNull { it.id == profile.id }?.copy(name = profile.name, profile = profile, remembered = remembered)
+                    ?: HiveState(profile.id, profile.name, isDemo = false, status = HiveStatus.Offline, profile = profile, remembered = remembered)
             }
             real + demo
         }
@@ -321,5 +366,6 @@ class Apiary(
         const val DEMO_INTERVAL_MILLIS = 3_000L
         const val LIVE_INTERVAL_MILLIS = 5_000L
         const val HISTORY_SIZE = 40
+        val loginJson = Json { ignoreUnknownKeys = true }
     }
 }

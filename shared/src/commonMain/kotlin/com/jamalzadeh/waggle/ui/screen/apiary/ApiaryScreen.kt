@@ -43,6 +43,8 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Checkbox
+import com.jamalzadeh.waggle.data.apiary.UnlockResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -175,9 +177,12 @@ fun ApiaryScreen(
         ConnectDialog(
             hive = current,
             onDismiss = { connecting = null },
-            onConnect = { secret, passphrase ->
-                viewModel.connect(current.id, secret, passphrase)
+            canRemember = viewModel.canRemember(),
+            onConnect = { secret, passphrase, remember ->
+                viewModel.connect(current.id, secret, passphrase, remember)
             },
+            onUnlock = { code, onResult -> viewModel.unlock(current.id, code, onResult) },
+            onForget = { viewModel.forgetLogin(current.id) },
             onOpen = {
                 connecting = null
                 onOpenHive(current.id)
@@ -402,13 +407,21 @@ private fun AddHiveDialog(onDismiss: () -> Unit, onAdd: (String, String, Int, St
 private fun ConnectDialog(
     hive: HiveState,
     onDismiss: () -> Unit,
-    onConnect: (String, String?) -> Unit,
+    canRemember: Boolean,
+    onConnect: (String, String?, Boolean) -> Unit,
+    onUnlock: (String, (UnlockResult) -> Unit) -> Unit,
+    onForget: () -> Unit,
     onOpen: () -> Unit,
     onRemove: () -> Unit,
 ) {
     val usesKey = hive.profile?.authMethod == AuthMethod.PrivateKey
     var secret by remember { mutableStateOf("") }
     var passphrase by remember { mutableStateOf("") }
+    var rememberLogin by remember { mutableStateOf(false) }
+    var usePassword by remember { mutableStateOf(false) }
+    var code by remember { mutableStateOf("") }
+    var unlockMessage by remember { mutableStateOf<String?>(null) }
+    val unlocking = hive.remembered && !usePassword
     if (hive.status == HiveStatus.Live) {
         LaunchedEffect(hive.id) { onOpen() }
         return
@@ -421,7 +434,24 @@ private fun ConnectDialog(
                 hive.profile?.let {
                     Text("${it.username}@${it.host}:${it.port}", style = MaterialTheme.typography.labelLarge)
                 }
-                if (usesKey) {
+                if (unlocking) {
+                    Text(
+                        "The login is saved on this device, encrypted. Open it with the 6-digit code from your " +
+                            "authenticator app (the same Propolis code that approves changes).",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    OutlinedTextField(
+                        code,
+                        { value -> code = value.filter(Char::isDigit).take(6); unlockMessage = null },
+                        label = { Text("6-digit code") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    )
+                    unlockMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    TextButton(onClick = { usePassword = true }) {
+                        Text(if (usesKey) "Paste the key instead" else "Type the password instead")
+                    }
+                } else if (usesKey) {
                     OutlinedTextField(
                         secret,
                         { secret = it },
@@ -445,6 +475,16 @@ private fun ConnectDialog(
                         visualTransformation = PasswordVisualTransformation(),
                     )
                 }
+                if (!unlocking) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(rememberLogin && canRemember, { rememberLogin = it }, enabled = canRemember)
+                        Text(
+                            if (canRemember) "Remember on this device; open it next time with a Propolis code"
+                            else "Set up Propolis in the Beekeeper's Kit to remember this login",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
                 when (hive.status) {
                     HiveStatus.Connecting -> Row(verticalAlignment = Alignment.CenterVertically) {
                         Bee(BeeRole.Forager, size = 24.dp)
@@ -462,13 +502,33 @@ private fun ConnectDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = secret.isNotBlank() && hive.status != HiveStatus.Connecting, onClick = { onConnect(secret, passphrase) }) {
-                Text("Connect")
+            if (unlocking) {
+                TextButton(
+                    enabled = code.length == 6 && hive.status != HiveStatus.Connecting,
+                    onClick = {
+                        onUnlock(code) { result ->
+                            code = ""
+                            unlockMessage = when (result) {
+                                UnlockResult.Opened -> null
+                                UnlockResult.WrongCode -> "That code is not right. Wait for a new one and try again."
+                                UnlockResult.LockedOut -> "Too many wrong codes. Wait a few minutes."
+                                UnlockResult.NotSetUp -> "Propolis is not set up on this device any more. Type the password instead."
+                                UnlockResult.Unreadable -> "The saved login could not be read. Type the password instead."
+                            }
+                        }
+                    },
+                ) { Text("Unlock") }
+            } else {
+                TextButton(
+                    enabled = secret.isNotBlank() && hive.status != HiveStatus.Connecting,
+                    onClick = { onConnect(secret, passphrase, rememberLogin && canRemember) },
+                ) { Text("Connect") }
             }
         },
         dismissButton = {
             Row {
                 TextButton(onClick = onRemove) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                if (hive.remembered) TextButton(onClick = { onForget(); usePassword = true }) { Text("Forget login") }
                 TextButton(onClick = onDismiss) { Text("Close") }
             }
         },

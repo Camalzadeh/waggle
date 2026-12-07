@@ -6,6 +6,7 @@ import com.jamalzadeh.waggle.data.apiary.Apiary
 import com.jamalzadeh.waggle.data.apiary.HiveState
 import com.jamalzadeh.waggle.data.apiary.SealStatus
 import com.jamalzadeh.waggle.data.apiary.SshPrompt
+import com.jamalzadeh.waggle.data.apiary.UnlockResult
 import com.jamalzadeh.waggle.data.settings.WaggleSettings
 import com.jamalzadeh.waggle.domain.hive.AuthMethod
 import com.jamalzadeh.waggle.domain.hive.HiveProfile
@@ -43,9 +44,17 @@ class ApiaryViewModel(
         return id
     }
 
-    fun connect(id: String, secret: String, passphrase: String?) {
-        viewModelScope.launch { apiary.connect(id, secret, passphrase) }
+    fun connect(id: String, secret: String, passphrase: String?, remember: Boolean) {
+        viewModelScope.launch { apiary.connect(id, secret, passphrase, remember) }
     }
+
+    fun canRemember(): Boolean = apiary.canRemember()
+
+    fun unlock(id: String, code: String, onResult: (UnlockResult) -> Unit) {
+        viewModelScope.launch { onResult(apiary.unlock(id, code)) }
+    }
+
+    fun forgetLogin(id: String) = apiary.forgetLogin(id)
 
     fun disconnect(id: String) = apiary.disconnect(id)
 

@@ -1,5 +1,7 @@
 package com.jamalzadeh.waggle.ui.screen.hive
 
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -76,7 +78,8 @@ fun HiveScreen(
                 }
             },
         ) { padding ->
-            BoxWithConstraints(Modifier.padding(padding).fillMaxSize()) {
+            // The keyboard must never cover the question field (the app draws edge to edge).
+            BoxWithConstraints(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize()) {
                 val guardPane = @Composable { modifier: Modifier ->
                     GuardBeePane(
                         chat = chat,

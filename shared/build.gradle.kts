@@ -66,10 +66,12 @@ kotlin {
             implementation(libs.kotlincrypto.hmac.sha1)
             implementation(libs.multiplatform.settings)
             implementation(libs.qrose)
+            implementation(libs.markdown.renderer.m3)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.multiplatform.settings.test)
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
