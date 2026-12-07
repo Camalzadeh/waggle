@@ -7,6 +7,7 @@ import com.jamalzadeh.waggle.domain.llm.FunctionSpec
 import com.jamalzadeh.waggle.domain.llm.LlmClient
 import com.jamalzadeh.waggle.domain.llm.LlmException
 import com.jamalzadeh.waggle.domain.llm.LlmRequest
+import com.jamalzadeh.waggle.domain.llm.LlmResponse
 import com.jamalzadeh.waggle.domain.llm.TokenUsage
 import com.jamalzadeh.waggle.domain.llm.ToolCall
 import com.jamalzadeh.waggle.domain.llm.ToolOutput
@@ -50,12 +51,27 @@ class GuardBeeAgent(
                 emit(AgentEvent.Usage(agentUsage, guard.usage))
             }
             emit(AgentEvent.Thinking(step))
-            val response = try {
-                llm.generate(LlmRequest(system = SYSTEM_PROMPT, turns = turns.toList(), functions = functions))
-            } catch (e: LlmException) {
-                emit(AgentEvent.Failed(e.message ?: "The model call failed"))
-                return@flow
+            var response: LlmResponse? = null
+            var hint: Turn? = null
+            for (attempt in 0..MAX_TOOL_NAME_RETRIES) {
+                try {
+                    response = llm.generate(LlmRequest(system = SYSTEM_PROMPT, turns = turns + listOfNotNull(hint), functions = functions))
+                    break
+                } catch (e: LlmException) {
+                    // Providers reject a call to a tool that does not exist (e.g. "listing_ports").
+                    // Ask again with the valid names instead of ending the investigation.
+                    if (attempt < MAX_TOOL_NAME_RETRIES && isUnknownToolError(e.message)) {
+                        hint = Turn.User(
+                            "Your last tool call used a tool name that does not exist. Use only these tools: " +
+                                functions.joinToString { it.name } + ".",
+                        )
+                        continue
+                    }
+                    emit(AgentEvent.Failed(e.message ?: "The model call failed"))
+                    return@flow
+                }
             }
+            response ?: return@flow
             agentUsage += response.usage
             folder.recordUsage(response.usage)
             turns += response.modelTurn
@@ -169,6 +185,14 @@ class GuardBeeAgent(
 
     companion object {
         private const val MAX_REMINDERS = 2
+        private const val MAX_TOOL_NAME_RETRIES = 2
+
+        /** True for a provider error about a tool name the request did not offer. */
+        internal fun isUnknownToolError(message: String?): Boolean {
+            val m = message?.lowercase() ?: return false
+            return "not in request.tools" in m || ("tool call validation failed" in m) || ("unknown tool" in m) ||
+                ("function" in m && "not found" in m && "tool" in m)
+        }
         const val PROPOSE_ACTION = "propose_action"
 
         private val FIX_WORDS = Regex(

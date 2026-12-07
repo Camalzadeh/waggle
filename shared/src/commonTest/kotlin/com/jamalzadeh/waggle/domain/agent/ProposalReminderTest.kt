@@ -45,6 +45,12 @@ class ProposalReminderTest {
     }
 
     @Test
+    fun aMadeUpToolNameIsRecognised() {
+        assertTrue(GuardBeeAgent.isUnknownToolError("Model error 400: Tool call validation failed: attempted to call tool 'listing_ports' which was not in request.tools"))
+        assertTrue(!GuardBeeAgent.isUnknownToolError("Model error 401: Invalid API Key"))
+    }
+
+    @Test
     fun readOnlyCommandsAreNotFixes() {
         assertTrue(GuardBeeAgent.unqueuedCommands("Run `systemctl status nginx` to check.", emptySet()).isEmpty())
     }
