@@ -23,7 +23,7 @@
 
 <p align="center">
   <a href="docs/waggle-screencast.mp4"><img src="docs/waggle-screencast.jpg" width="720" alt="Play the narrated screencast: Guard Bee investigates web-01 with a real model, the fixes are approved in Propolis and the hive heals" /></a><br/>
-  <sub>▶ <a href="docs/waggle-screencast.mp4"><b>Watch the screencast</b></a> (3:33, English voice-over and captions): the apiary, a real Groq investigation, approval with a code, the hive healing, Hive Inspection, memory between launches, the <i>When to Summarise</i> research and the desktop app.</sub>
+  <sub>▶ <a href="docs/waggle-screencast.mp4"><b>Watch the screencast</b></a> (4:25, English voice-over and captions): the Scout tour, the apiary and honeycomb, a real Groq investigation, a prompt injection stopped at the entrance, approval with a code, the hive healing, Hive Inspection, memory between launches, the <i>When to Summarise</i> research and the desktop app.</sub>
 </p>
 
 <p align="center">
