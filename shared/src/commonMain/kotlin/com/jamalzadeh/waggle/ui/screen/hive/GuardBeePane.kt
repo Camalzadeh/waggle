@@ -24,7 +24,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.AddComment
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.items as pastItems
+import com.jamalzadeh.waggle.data.apiary.PastChat
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
@@ -84,14 +91,26 @@ fun GuardBeePane(
     onReset: () -> Unit,
     onOpenPropolis: () -> Unit,
     modifier: Modifier = Modifier,
+    history: List<PastChat> = emptyList(),
+    onOpenPast: (String) -> Unit = {},
+    onForgetPast: (String) -> Unit = {},
 ) {
+    var showHistory by rememberSaveable { mutableStateOf(false) }
+    if (showHistory) {
+        HistoryDialog(
+            history,
+            onOpen = { showHistory = false; onOpenPast(it) },
+            onForget = onForgetPast,
+            onDismiss = { showHistory = false },
+        )
+    }
     var input by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
     LaunchedEffect(chat.items.size) {
         if (chat.items.isNotEmpty()) listState.animateScrollToItem(chat.items.size)
     }
     Column(modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        GuardHeader(chat, onReset)
+        GuardHeader(chat, onReset, hasHistory = history.isNotEmpty(), onHistory = { showHistory = true })
         HiveEntrance(chat)
         EntranceLog(stats, chat)
         LazyColumn(
@@ -159,7 +178,7 @@ private fun HiveEntrance(chat: SessionState) {
 }
 
 @Composable
-private fun GuardHeader(chat: SessionState, onReset: () -> Unit) {
+private fun GuardHeader(chat: SessionState, onReset: () -> Unit, hasHistory: Boolean, onHistory: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Bee(BeeRole.Guard, size = 40.dp)
         Spacer(Modifier.width(12.dp))
@@ -176,10 +195,47 @@ private fun GuardHeader(chat: SessionState, onReset: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        IconButton(onClick = onHistory, enabled = hasHistory && !chat.running) {
+            Icon(Icons.Filled.History, contentDescription = "Earlier investigations")
+        }
         IconButton(onClick = onReset, enabled = chat.items.isNotEmpty() && !chat.running) {
-            Icon(Icons.Filled.Refresh, contentDescription = "New investigation")
+            Icon(Icons.Filled.AddComment, contentDescription = "New investigation")
         }
     }
+}
+
+/** Earlier investigations on this hive: open one to read or continue it, or delete it. */
+@Composable
+private fun HistoryDialog(history: List<PastChat>, onOpen: (String) -> Unit, onForget: (String) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Earlier investigations") },
+        text = {
+            if (history.isEmpty()) {
+                Text("Nothing here yet. Starting a new investigation keeps the current one here.")
+            } else {
+                LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    pastItems(history, key = { it.id }) { past ->
+                        Column(Modifier.fillMaxWidth().clickable { onOpen(past.id) }.padding(vertical = 8.dp)) {
+                            Text(past.title, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "${past.date} · ${past.questions} question${if (past.questions == 1) "" else "s"}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = { onOpen(past.id) }) { Text("Open") }
+                                TextButton(onClick = { onForget(past.id) }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                            }
+                        }
+                        HorizontalDivider()
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
 }
 
 @Composable

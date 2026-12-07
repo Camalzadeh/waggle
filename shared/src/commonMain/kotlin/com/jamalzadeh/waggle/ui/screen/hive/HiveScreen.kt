@@ -50,6 +50,7 @@ fun HiveScreen(
     val hive by viewModel.hive.collectAsState()
     val chat by viewModel.chat.collectAsState()
     val stats by viewModel.guardStats.collectAsState()
+    val history by viewModel.history.collectAsState()
     val waiting by apiaryViewModel.waitingSeals.collectAsState()
     val inspection by viewModel.inspection.collectAsState()
     val telegram by koinInject<WaggleSettings>().telegram.collectAsState()
@@ -87,6 +88,9 @@ fun HiveScreen(
                         onAsk = viewModel::ask,
                         onStop = viewModel::stop,
                         onReset = viewModel::reset,
+                        history = history,
+                        onOpenPast = viewModel::openPast,
+                        onForgetPast = viewModel::forgetPast,
                         onOpenPropolis = onOpenPropolis,
                         modifier = modifier,
                     )

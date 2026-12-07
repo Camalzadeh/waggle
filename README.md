@@ -118,7 +118,7 @@ No server and no API key are needed. Waggle ships with a **Demo Apiary** of thre
 | 📦 | **Capping** | Survival-discounted fold planner (see [research](#when-to-summarise-the-research-inside-guard-bee)) decides when to summarise the guard history and the agent's own context. |
 | 🔒 | **Propolis approvals** | RFC 6238 TOTP from Google Authenticator, with replay protection and a lockout after 5 wrong codes. Five safe actions: restart or stop a service, start a container, shrink the journal, clean the APT cache. |
 | 🔎 | **Hive Inspection** | One read-only check of websites (HTTP status, speed, TLS days left), containers (CPU and memory each), failed SSH logins, fail2ban bans, waiting and security updates, reboot request and backup age. |
-| 💬 | **Conversations that survive a restart** | Each hive's Guard Bee conversation is stored and comes back after the app is closed: what you saw, and what the model knows (see [below](#conversation-memory-between-launches)). |
+| 💬 | **Conversations that survive a restart** | Each hive's Guard Bee conversation is stored and comes back after the app is closed: what you saw, and what the model knows (see [below](#conversation-memory-between-launches)). **New investigation** keeps the old one: the 🕘 button lists earlier investigations (last 30 per hive) to read, continue or delete. |
 | 🗝️ | **Remembered logins** | Optional: tick *Remember on this device* and the SSH password or key is stored encrypted (Android Keystore; on desktop a key file only you can read). Next time the hive opens with the 6-digit Propolis code from your phone instead of the password. |
 | 🔑 | **MFA logins** | Servers that ask for a Google Authenticator code at SSH login (PAM) work: Waggle shows the server's own prompt. |
 | 💃 | **Waggle Dance** | Telegram alerts when a hive's vitality falls below 55, and an all-clear when it is back above 70. The Hive Inspection can be sent on demand or **every day at an hour you pick**. **Find my chat** fills in the chat id after you message your bot and names the chat, so you can check it is yours. |
@@ -404,7 +404,7 @@ Stored per hive, in the paper's shape ([`ChatLog.kt`](shared/src/commonMain/kotl
 | Record | The summary of folded turns, with the exact facts kept | The model |
 | Watermark and window | How many rounds are folded, the size of every round, and the turns after the record, verbatim | The planner and the model |
 
-On the next launch the same model continues the exact turns, and the planner continues at the same absolute position, so its survival weighting does not restart. A different model cannot read the first one's raw turns, so it gets them as one plain-text record. A log in another format version is discarded, as the paper discards a record of another version. A run stopped half way is stored without its unanswered tool call. Proposals from before the restart are shown as history: their seals do not survive, so nothing can be approved by accident. *New investigation* clears the stored conversation and adds its length to the survival curve.
+On the next launch the same model continues the exact turns, and the planner continues at the same absolute position, so its survival weighting does not restart. A different model cannot read the first one's raw turns, so it gets them as one plain-text record. A log in another format version is discarded, as the paper discards a record of another version. A run stopped half way is stored without its unanswered tool call. Proposals from before the restart are shown as history: their seals do not survive, so nothing can be approved by accident. *New investigation* moves the conversation to the hive's history (open it later to continue) and adds its length to the survival curve.
 
 What this means in practice: a typical investigation (5 to 10 calls with short tool output) is never folded, because folding would cost more than it saves. Long sessions with large logs are. The *Entrance log* in the Guard Bee panel shows the modelled guard cost of the current session under three strategies: full history, a fixed window and the adaptive planner.
 
@@ -461,7 +461,7 @@ flowchart LR
 
 **97% of the app's Kotlin lives in `commonMain`.** No feature is implemented twice. The only per-platform code is the entry points and the back button; Android and Desktop share the JVM pieces through a custom `jvmCommonMain` source set.
 
-Inside `commonMain`, the code follows the official KMP template layout: `domain` holds pure Kotlin with no UI or network, `data` implements it, and `ui` follows MVVM with Koin. The domain layer is covered by 104 tests in `commonTest` (plus 3 JVM tests for the login vault).
+Inside `commonMain`, the code follows the official KMP template layout: `domain` holds pure Kotlin with no UI or network, `data` implements it, and `ui` follows MVVM with Koin. The domain layer is covered by 104 tests in `commonTest` (plus 4 JVM tests for the login vault and chat history).
 
 **Why not an agent framework?** The fold planner needs full control over exactly what is in the model's context on every call. The agent loop ([`GuardBeeAgent.kt`](shared/src/commonMain/kotlin/com/jamalzadeh/waggle/domain/agent/GuardBeeAgent.kt)) is a small, readable loop over a provider-neutral `LlmClient`. Gemini function calling and OpenAI-style tool calls plug in behind the same interface.
 
@@ -496,7 +496,7 @@ cd waggle
 # Android: install on a connected device or emulator
 ./gradlew :androidApp:installDebug
 
-# Tests (104 in commonTest, 3 in jvmTest)
+# Tests (104 in commonTest, 4 in jvmTest)
 ./gradlew :shared:jvmTest
 ```
 
@@ -513,7 +513,7 @@ Extra tasks used to produce this README:
 #   (-Plive.host/-Plive.user/-Plive.key) or an MFA login (-Pmfa.port)
 ```
 
-To publish a release, push a tag: `git tag v1.3.0 && git push origin v1.3.0`. The workflow builds all four installers with that version and attaches them to the release.
+To publish a release, push a tag: `git tag v1.3.1 && git push origin v1.3.1`. The workflow builds all four installers with that version and attaches them to the release.
 
 ## Troubleshooting
 

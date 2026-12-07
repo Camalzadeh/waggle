@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.jamalzadeh.waggle.data.apiary.Apiary
 import com.jamalzadeh.waggle.data.apiary.BeeSessions
 import com.jamalzadeh.waggle.data.apiary.HiveState
+import com.jamalzadeh.waggle.data.apiary.PastChat
 import com.jamalzadeh.waggle.data.apiary.SessionState
 import com.jamalzadeh.waggle.data.telegram.WaggleDance
 import com.jamalzadeh.waggle.domain.guard.GuardStats
@@ -50,6 +51,9 @@ class HiveViewModel(
     fun ask(question: String) = session.ask(question)
     fun stop() = session.stop()
     fun reset() = session.reset()
+    val history: StateFlow<List<PastChat>> = session.history
+    fun openPast(id: String) = session.open(id)
+    fun forgetPast(id: String) = session.forget(id)
 
     fun inspect() {
         if (_inspection.value.running) return

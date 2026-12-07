@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.jamalzadeh.waggle.data.telegram.localDate
+import kotlin.time.Clock
 
 /** One line in the Guard Bee conversation. */
 sealed interface ChatItem {
@@ -80,14 +82,20 @@ class BeeSession(
     private var storedBrain: String? = null
     private var builtBrain: String? = null
 
+    private val _history = MutableStateFlow(PastChat.decodeList(settings.loadPastIndex(hiveId)))
+    /** Earlier conversations on this hive, newest first. */
+    val history: StateFlow<List<PastChat>> = _history.asStateFlow()
+
     init {
-        StoredChat.decode(settings.loadChat(hiveId))?.let { chat ->
-            val items = chat.chatItems(nextKey)
-            nextKey += items.size
-            storedMemory = chat.memory?.toMemory()
-            storedBrain = chat.brain
-            _state.value = SessionState(items = items, robbersBlocked = chat.robbersBlocked, agentUsage = chat.usage.toUsage())
-        }
+        StoredChat.decode(settings.loadChat(hiveId))?.let(::load)
+    }
+
+    private fun load(chat: StoredChat) {
+        val items = chat.chatItems(nextKey)
+        nextKey += items.size
+        storedMemory = chat.memory?.toMemory()
+        storedBrain = chat.brain
+        _state.value = _state.value.copy(items = items, robbersBlocked = chat.robbersBlocked, agentUsage = chat.usage.toUsage())
     }
 
     fun ask(question: String) {
@@ -113,20 +121,69 @@ class BeeSession(
         job?.cancel()
     }
 
+    /** Starts a new investigation. The current one is kept in [history], not deleted. */
     fun reset() {
-        stop()
+        if (_state.value.running) return
+        archive()
+        clear()
+        settings.saveChat(hiveId, null)
+    }
+
+    /** Continues an earlier conversation; the current one goes to [history] in its place. */
+    fun open(id: String) {
+        if (_state.value.running) return
+        val chat = StoredChat.decode(settings.loadPastChat(hiveId, id)) ?: return forget(id)
+        archive()
+        forget(id)
+        clear()
+        load(chat)
+        persist()
+    }
+
+    /** Deletes an earlier conversation for good. */
+    fun forget(id: String) {
+        settings.savePastChat(hiveId, id, null)
+        updateHistory(_history.value.filterNot { it.id == id })
+    }
+
+    private fun archive() {
+        val items = _state.value.items
+        if (items.isEmpty()) return
+        val id = Clock.System.now().toEpochMilliseconds().toString(36)
+        settings.savePastChat(hiveId, id, StoredChat.encode(current()))
+        val questions = items.filterIsInstance<ChatItem.Question>()
+        val entry = PastChat(id, questions.firstOrNull()?.text?.take(90) ?: "Investigation", localDate(), questions.size)
+        val list = listOf(entry) + _history.value
+        list.drop(PastChat.MAX).forEach { settings.savePastChat(hiveId, it.id, null) }
+        updateHistory(list.take(PastChat.MAX))
+    }
+
+    /** Forgets the open conversation in memory; the model's finished length still teaches the planner. */
+    private fun clear() {
         agent?.reset()
         guard?.reset()
+        // The next question builds a fresh agent, which then continues a loaded conversation, if any.
+        agent = null
+        builtFor = null
         storedMemory = null
+        storedBrain = null
         _state.value = SessionState(brain = _state.value.brain, isScripted = _state.value.isScripted)
-        settings.saveChat(hiveId, null)
+    }
+
+    private fun updateHistory(list: List<PastChat>) {
+        settings.savePastIndex(hiveId, if (list.isEmpty()) null else PastChat.encodeList(list))
+        _history.value = list
     }
 
     /** Stores the conversation. A recorded demo bee has no model memory worth keeping. */
     private fun persist() {
+        runCatching { settings.saveChat(hiveId, StoredChat.encode(current())) }
+    }
+
+    private fun current(): StoredChat {
         val memory = if (_state.value.isScripted) null else agent?.snapshot() ?: storedMemory
         val writtenBy = if (agent != null && !_state.value.isScripted) builtBrain else storedBrain
-        settings.saveChat(hiveId, StoredChat.encode(StoredChat.of(_state.value, writtenBy, memory)))
+        return StoredChat.of(_state.value, writtenBy, memory)
     }
 
     private fun brainKey(): String = settings.ai.value.let { "${it.provider.name}/${it.model}" }

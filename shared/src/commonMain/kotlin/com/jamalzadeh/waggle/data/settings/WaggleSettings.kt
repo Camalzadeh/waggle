@@ -142,6 +142,15 @@ class WaggleSettings(private val settings: Settings = Settings()) {
 
     fun saveChat(hiveId: String, text: String?) = saveLarge(KEY_CHAT + hiveId, text)
 
+    /** The list of a hive's earlier conversations (see PastChat), newest first. */
+    fun loadPastIndex(hiveId: String): String? = loadLarge(KEY_PAST_INDEX + hiveId)
+
+    fun savePastIndex(hiveId: String, text: String?) = saveLarge(KEY_PAST_INDEX + hiveId, text)
+
+    fun loadPastChat(hiveId: String, id: String): String? = loadLarge("$KEY_PAST$hiveId.$id")
+
+    fun savePastChat(hiveId: String, id: String, text: String?) = saveLarge("$KEY_PAST$hiveId.$id", text)
+
     /** A remembered SSH login, encrypted by the platform vault; the settings never see it in clear. */
     fun loadSealedLogin(hiveId: String): String? = loadLarge(KEY_LOGIN + hiveId)
 
@@ -162,7 +171,8 @@ class WaggleSettings(private val settings: Settings = Settings()) {
         settings.remove("$key.parts")
         repeat(old) { settings.remove("$key.$it") }
         if (text.isNullOrEmpty()) return
-        val chunks = text.chunked(PART_CHARS)
+        // Preferences reject U+0000, which raw server output can contain.
+        val chunks = text.replace("\u0000", "").chunked(PART_CHARS)
         chunks.forEachIndexed { i, chunk -> settings.putString("$key.$i", chunk) }
         settings.putInt("$key.parts", chunks.size)
     }
@@ -232,6 +242,8 @@ class WaggleSettings(private val settings: Settings = Settings()) {
         const val KEY_FOLD_RATIO = "fold.ratio"
         const val FOLD_HISTORY = 200
         const val KEY_CHAT = "chat."
+        const val KEY_PAST_INDEX = "pastIndex."
+        const val KEY_PAST = "past."
         const val KEY_LOGIN = "login."
         const val PART_CHARS = 7000
         const val KEY_TOUR = "tour.seen"

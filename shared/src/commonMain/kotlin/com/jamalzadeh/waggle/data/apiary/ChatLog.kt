@@ -103,6 +103,22 @@ data class StoredChat(
     }
 }
 
+/** One earlier conversation in a hive's history list. */
+@Serializable
+data class PastChat(val id: String, val title: String, val date: String, val questions: Int) {
+    companion object {
+        /** Older conversations beyond this are forgotten, oldest first. */
+        const val MAX = 30
+        private val json = Json { ignoreUnknownKeys = true }
+        private val listSerializer = kotlinx.serialization.builtins.ListSerializer(serializer())
+
+        fun decodeList(text: String?): List<PastChat> =
+            text?.let { runCatching { json.decodeFromString(listSerializer, it) }.getOrNull() }.orEmpty()
+
+        fun encodeList(list: List<PastChat>): String = json.encodeToString(listSerializer, list)
+    }
+}
+
 @Serializable
 data class StoredItem(
     val kind: String,

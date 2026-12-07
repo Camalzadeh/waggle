@@ -156,6 +156,8 @@ class Apiary(
         disconnect(id)
         settings.removeHive(id)
         settings.saveChat(id, null)
+        PastChat.decodeList(settings.loadPastIndex(id)).forEach { settings.savePastChat(id, it.id, null) }
+        settings.savePastIndex(id, null)
         settings.saveSealedLogin(id, null)
         profile?.let { settings.forgetHostKey(KnownHosts.idFor(it.host, it.port)) }
     }

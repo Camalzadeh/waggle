@@ -11,6 +11,10 @@
 
 To watch your own servers, tap **Add hive**. For your own questions to Guard Bee, add a free [Groq](https://console.groq.com/keys) key in **Beekeeper's Kit**.
 
+### New in 1.3.1
+
+- **History of investigations:** *New investigation* no longer deletes the conversation. The 🕘 button next to it lists earlier investigations on that hive, to read, continue or delete.
+
 ### New in 1.3
 
 - **Conversations survive a restart:** each hive's Guard Bee chat comes back after you close the app, and the model remembers it too (the summary, the fold position and the latest turns, as in the research paper).
